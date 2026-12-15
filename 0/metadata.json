@@ -1,0 +1,56 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9XWARV583YJ8DFZSV5JT3RE",
+  "session_id": "01a27bba-7306-7d70-a3d7-b0fa0f6e2445",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-15T22:14:25.829899Z",
+  "branch": "codex/nia-hackathon",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "DECISION.md",
+    "nia/__main__.py",
+    "nia/agent.py",
+    "nia/models.py",
+    "nia/store.py",
+    "pytest.ini",
+    "tests/test_agent.py",
+    "tests/test_live.py"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "4a37c35b5268",
+  "checkpoint_transcript_start": 62,
+  "transcript_lines_at_start": 62,
+  "compact_transcript_start": 12,
+  "token_usage": {
+    "input_tokens": 39557,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2329115,
+    "output_tokens": 10624,
+    "api_call_count": 39
+  },
+  "session_token_usage": {
+    "input_tokens": 78682,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2557588,
+    "output_tokens": 11897,
+    "api_call_count": 47
+  },
+  "redaction": {
+    "replacements": 9069,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 3,
+      "credentialed_uri": 0,
+      "entropy": 9066,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 2
+  }
+}
