@@ -36,7 +36,7 @@ async function api(path, body, method = "POST") {
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(190000),
         }
-      : { signal: AbortSignal.timeout(10000) },
+      : { signal: AbortSignal.timeout(path === "people" ? 60000 : 10000) },
   );
   const data = await response.json();
   if (!response.ok)
@@ -179,6 +179,7 @@ function suggestion(c) {
   $("map").append(row);
 }
 function clear() {
+  $("map").inert = false;
   current = null;
   $("results").replaceChildren();
   $("map").replaceChildren();
@@ -237,6 +238,7 @@ function render(data) {
     ...r.sources,
     "Request " + r.request_id,
   ].join("\n");
+  if (data.minutes_per_action) summit.results(data, cards);
 }
 async function status() {
   const s = await api("status");
@@ -273,6 +275,12 @@ async function start() {
     saved = await api("tasks");
     renderTasks();
     if (id !== conversation || busy || current) return;
+    if (s.contacts) {
+      $("map").append(el("p", "Retrieving the conference directory from Cognee…", "muted"));
+      const people = await api("people");
+      if (id === conversation && !busy && !current) summit.start(people);
+      return;
+    }
     const box = el("div", "", "empty");
     box.append(
       el(
@@ -334,12 +342,14 @@ async function run(path, input) {
   );
   $("results").append(pending);
   const writing = path === "memories";
+  const started = Date.now();
+  if (!writing) summit.waiting(pending);
   notice(writing ? "Saving note…" : "Finding connections…");
   const timer = setInterval(async () => {
     try {
       const s = await status();
       if (id === conversation && busy && s.phase === "finding")
-        notice("Finding connections…");
+        notice(Date.now() - started > 12000 ? "Still checking sources. NIA retries temporary Gemini limits automatically." : "Finding connections…");
     } catch {}
   }, 1500);
   try {

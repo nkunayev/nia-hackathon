@@ -1,0 +1,476 @@
+.conference {
+  color: #172748;
+  background: white;
+  font-family: "DM Sans", system-ui, sans-serif;
+  --blue: #254adf;
+  --line: #dbe3f0;
+  --muted: #546782;
+  --paper: #f6f9ff;
+  min-height: 100vh;
+}
+.conference h1,
+.conference h2,
+.conference h3,
+.conference .brand {
+  font-family: inherit;
+}
+.conference h1 {
+  margin: 22px 0 18px;
+  font-size: clamp(30px, 3vw, 40px);
+}
+.conference .message {
+  min-height: 32px;
+  padding: 5px;
+}
+.conference .layout {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.conference .layout > aside {
+  grid-area: 1 / 1;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.conference .layout > aside h2 {
+  font-size: 24px;
+  margin-bottom: 16px;
+}
+.conference .layout > section:first-child:not(.network) {
+  grid-area: 1 / 2;
+}
+.conference .layout > section:first-child:not(.network) h2 {
+  font-size: 24px;
+}
+.conference #map:has(.directory) {
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  background: white;
+  display: block;
+  text-align: left;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.conference #map[aria-busy="true"] {
+  min-height: 210px;
+}
+.directory-tools,
+.directory-foot,
+.profile-head,
+.deadline,
+.contact-item,
+.connections,
+.participants,
+.quick-asks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.directory-tools {
+  padding: 12px 12px 0;
+}
+.directory-tools + .directory-tools {
+  padding: 8px 12px 12px;
+}
+.directory-tools :is(input, select, button) {
+  margin: 0;
+  min-height: 40px;
+  width: auto;
+  font-size: 14px;
+  padding: 8px 9px;
+  border: 1px solid #ccd6e6;
+  line-height: 1.25;
+}
+.directory-tools select {
+  flex: 1;
+}
+.directory-tools input {
+  flex: 2;
+  min-width: 0;
+}
+.directory-tools button,
+.directory-foot button,
+.text-action {
+  color: var(--blue);
+  border: 0;
+  box-shadow: none;
+}
+#plot {
+  background:
+    radial-gradient(#d3def0 1px, transparent 1.2px) center / 16px 16px,
+    var(--paper);
+  border-block: 1px solid var(--line);
+  position: relative;
+}
+#plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: none;
+  overflow: visible;
+}
+#plot text {
+  font:
+    650 14px "DM Sans",
+    system-ui,
+    sans-serif;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  letter-spacing: -0.02em;
+}
+#plot text[fill="white"] {
+  stroke: none;
+  font-size: 13px;
+}
+#plot text.hub-count {
+  font-size: 27px;
+  font-weight: 700;
+}
+#plot [role="button"] {
+  cursor: pointer;
+}
+#plot text[role="button"]:hover {
+  text-decoration: underline;
+}
+#plot g[role="button"]:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+#plot g[role="button"]:is(:hover, :focus-visible) circle:last-child {
+  stroke: #162643;
+  stroke-width: 2;
+}
+#plot .map-hint {
+  min-height: 32px;
+  text-align: center;
+  font-size: 13px;
+  padding: 4px 8px;
+  color: var(--muted);
+  background: var(--paper);
+}
+#plot.roster {
+  max-height: 390px;
+  overflow: auto;
+  background: white;
+  min-height: 140px;
+}
+#plot.roster > .muted {
+  padding: 20px;
+}
+.contact-item,
+.deadline {
+  border: 0;
+  background: white;
+  text-align: left;
+  border-radius: 0;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+}
+.contact-item + .contact-item,
+.deadline + .deadline {
+  border-top: 1px solid var(--line);
+}
+.contact-item:hover,
+.deadline:hover {
+  background: #f3f7fe;
+}
+.contact-item > span:nth-child(2) {
+  flex: 1;
+}
+.contact-item small,
+.deadline small,
+.plan-summary small {
+  margin: 2px 0 0;
+  font-weight: 450;
+}
+.contact-item > small {
+  text-align: right;
+  max-width: 40%;
+}
+.initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f1f5ff;
+}
+.directory-foot,
+.profile-head {
+  justify-content: space-between;
+}
+.directory-foot {
+  font-size: 13px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.directory-foot button {
+  font-size: 13px;
+  min-height: 40px;
+}
+#profile .profile-head h2 {
+  margin-bottom: 0;
+}
+#profile blockquote {
+  font: inherit;
+}
+#profile .warning {
+  color: #843b16;
+}
+.brief,
+.plan-summary {
+  background: #edf3ff;
+  border: 1px solid #d8e3ff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+}
+.brief p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 8px 0 15px;
+  color: #3f5376;
+}
+.brief button {
+  width: 100%;
+  padding: 12px;
+}
+.deadline {
+  padding: 12px 0;
+  font-size: 15px;
+}
+.deadline small {
+  margin: 0;
+  font-size: 13px;
+}
+.quick-asks,
+.connections {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.quick-asks button,
+.connections button,
+.participants button {
+  border-radius: 18px;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 7px 12px;
+}
+.connections {
+  margin: 0;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+.connections button,
+.participants button {
+  border: 1px solid #ccdbf8;
+  color: #2141bb;
+  background: #f4f7ff;
+}
+.participants {
+  margin: 12px 0 4px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.participants > * + *::before {
+  content: "↔ ";
+  color: var(--muted);
+}
+.conference .rank {
+  margin: 16px 0 10px;
+  color: #274cc9;
+  font-weight: 650;
+}
+.conference #trace {
+  overflow-wrap: anywhere;
+}
+.conference #results .reason {
+  margin: 10px 0 14px;
+  font-size: 15px;
+}
+.conference #results article h3 {
+  font-size: 19px;
+}
+.conference #results .actions button {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.conference .layout > aside #correct {
+  margin-top: 8px;
+}
+@media (max-width: 990px) {
+  .conference .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .conference .layout > * {
+    width: 100%;
+  }
+  .conference .layout > aside {
+    order: -1;
+  }
+}
+@media (max-width: 620px) {
+  .conference h1 {
+    margin: 14px auto;
+    font-size: 28px;
+  }
+  .directory-tools :is(input, button, select) {
+    font-size: 12px;
+    min-height: 42px;
+    padding: 6px;
+  }
+  .directory-tools input {
+    font-size: 16px;
+    flex: 1.5;
+  }
+  .directory-tools,
+  .directory-tools + .directory-tools {
+    gap: 5px;
+    padding: 7px;
+  }
+  .directory-tools + .directory-tools {
+    padding-top: 0;
+  }
+  .conference .section-head {
+    margin: 0;
+  }
+  .conference #map .directory-foot {
+    padding: 0 8px;
+  }
+  .conference .layout {
+    gap: 8px;
+  }
+  .conference .layout .actions button {
+    margin: 0;
+  }
+  .conference .layout > aside #correct {
+    margin-bottom: 8px;
+  }
+}
+.conference #results .commitment {
+  margin: 0 0 14px;
+  padding-left: 12px;
+  border-left: 3px solid #90acee;
+  color: #425575;
+  font-size: 14px;
+}
+.conference #plot svg {
+  max-height: 320px;
+}
+.conference .layout #tasks:empty {
+  display: none;
+}
+.conference .directory-tools input {
+  height: 40px;
+}
+.conference .profile-head .text-action {
+  font-size: 13px;
+}
+.conference .participants button:hover,
+.conference .connections button:hover {
+  background: #e0eaff;
+}
+@media (min-width: 1100px) {
+  .conference .layout > .network {
+    position: sticky;
+    top: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .conference .directory-tools input {
+    font-size: 14px;
+  }
+  .conference #question {
+    padding: 4px;
+  }
+  .conference #ask {
+    padding: 6px;
+  }
+  .conference #ask button {
+    padding: 10px;
+  }
+  .conference .message:has(#notice:empty):has(#retry[hidden]) {
+    min-height: 8px;
+    padding: 0;
+  }
+  .conference #plot .map-hint {
+    font-size: 11px;
+  }
+  .conference #plot text {
+    font-size: 18px;
+  }
+}
+.conference .connections {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0;
+}
+.conference .connections button {
+  margin-bottom: 10px;
+}
+.conference #results details .text-action {
+  padding: 0 2px;
+  min-height: 32px;
+  font-size: 15px;
+}
+.conference #map[inert] {
+  opacity: 0.65;
+}
+.conference #results .pending {
+  padding: 24px 10px;
+}
+.conference .plan-summary {
+  scroll-margin-top: 16px;
+}
+.conference .plan-summary small {
+  display: block;
+}
+.conference #plot text:focus-visible {
+  outline: 2px solid var(--blue);
+}
+@media (max-width: 990px) {
+  .conference .layout:has(.brief) {
+    position: relative;
+    padding-top: 112px;
+  }
+  .conference .brief {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding: 12px;
+  }
+  .conference .brief p {
+    display: none;
+  }
+  .conference .brief h3 {
+    font-size: 18px;
+  }
+  .conference .brief button {
+    width: auto;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+}
+@media (max-width: 620px) {
+  .conference .brief {
+    display: grid;
+    justify-content: stretch;
+    gap: 7px;
+    text-align: center;
+  }
+  .conference .brief button {
+    padding: 7px;
+  }
+}

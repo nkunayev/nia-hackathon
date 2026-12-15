@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NIA · Personal follow-ups</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/network.css" />
+    <script defer src="/network.js"></script>
     <link rel="icon" href="/orbit.svg" />
     <script defer src="/app.js"></script>
   </head>
@@ -64,6 +66,28 @@
         </aside>
       </div>
     </main>
+    <template id="conference">
+      <div class="directory">
+        <div class="directory-tools">
+          <input type="search" id="lookup" placeholder="Search names, skills, companies…" aria-label="Search people"/>
+          <select id="sector" aria-label="Industry"><option value="">All industries</option></select>
+        </div>
+        <div class="directory-tools">
+          <select id="role" aria-label="Contact role"><option value="">All roles</option></select>
+          <select id="scope" aria-label="Commitments">
+            <option value="">Everyone</option><option value="promise">Promises</option>
+            <option value="due">Deadlines</option><option value="paused">Paused</option>
+          </select>
+          <button id="view">List view</button>
+        </div>
+        <div id="plot"></div>
+        <div class="directory-foot">
+          <span id="total" role="status"></span>
+          <button id="reset">Reset filters</button>
+        </div>
+      </div>
+    </template>
+    <dialog id="profile" aria-labelledby="person-name"></dialog>
     <dialog id="editor" aria-labelledby="heading">
       <form id="note">
         <h2 id="heading">Add memory</h2>
