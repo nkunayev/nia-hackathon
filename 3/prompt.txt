@@ -1,0 +1,13 @@
+how is this agent is different from just using claude and chatgpt?
+
+---
+
+how can we differ it from claude or chatgpt, and encourage people use NIA instead of just claude and chatgpt
+
+---
+
+what should we change in our current app for the hackathon to make this difference obvious to users and judges?
+
+---
+
+another thread is working now, will these changes contradict with another thread?
