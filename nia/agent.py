@@ -5,7 +5,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from .store import passage, digest
 from .memory import DATASET
-from .models import propose
+from .models import propose, sentences
 
 
 def norm(text):
@@ -85,7 +85,7 @@ class Agent:
         if hits:
             plan = await self.model(question, graph, hits)
             for q in plan.facts:
-                if item := evidence(q, hits):
+                if (item := evidence(q, hits)) and item not in facts:
                     facts.append(item)
             for m in plan.opportunities:
                 card = validate(m, hits)
@@ -125,8 +125,7 @@ class Agent:
 
 def evidence(q, hits):
     n = hits.get(q.source_id)
-    quote = norm(q.quote)
-    if n and len(quote) >= 5 and quote in norm(n["body"]):
+    if n and (quote := sentences(n["body"]).get(q.sentence)):
         return dict(
             source_id=q.source_id, quote=quote, title=n["title"], captured=n["captured"]
         )
@@ -177,7 +176,7 @@ def validate(m, hits):
     first = target.split()[0]
     # A model can expand a first name. Use the retrieved sentence for the promise.
     promise = ""
-    for sentence in re.split(r"(?<=[.!?])\s+", source):
+    for sentence in sentences(source).values():
         if re.search(
             r"\bI (?:promised|owe|told)\s+" + re.escape(first) + r"\b", sentence, re.I
         ):
@@ -197,13 +196,14 @@ def validate(m, hits):
     if project and (project not in offer["quote"] or len(project) > 60):
         return
     kind = "private_lead" if private else "project_fit"
-    action = (
-        f"Give {target} a private heads-up" if private else f"Follow up with {target}"
-    )
     if private:
+        action = f"Give {target} a private heads-up"
         draft = f"Hi {first}, I may have found a relevant pilot. Would you like a private heads-up before I ask about an introduction?"
-        reason = f"Potential lead · The buyer mentions “{x}”. {first}’s tool could help with that step. Ask both sides before sharing names."
+        reason = f"Potential lead · The buyer mentions “{x}”. The relevant capability is “{y}”. Ask both sides before sharing names."
     else:
+        action = f"Offer {target} a private demo"
+        if project and len(project) <= 24:
+            action = f"Show {target} {project}"
         draft = f"Hi {first}, would you like a short private walkthrough of my demo to see whether it fits your needs?"
         capability = re.search(r"\bthat ([a-z ,\-]{8,110})\.", offer["quote"])
         if capability and y in capability[1]:
@@ -214,6 +214,8 @@ def validate(m, hits):
             and x.startswith(("compare ", "find ", "spot "))
             else f"The buyer mentioned “{x}”. {project or 'Your project'} could fit because the portfolio says “{y}”."
         )
+        if re.search(r"\bpilot\b", source, re.I):
+            reason += " Offer a private walkthrough to explore a pilot."
         if (
             b["kind"] == "portfolio"
             and capability

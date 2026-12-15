@@ -16,3 +16,22 @@ but its rendered prompt can echo the question. A question cannot prove itself.
 The revised live diagnostic produced both pairs with the intended roles.
 The offline tests reject reversed recipients, missing sources and echoed
 questions. The independent live test tries an unrelated inventory match.
+
+## Keep quoted promises intact
+
+The first browser correction paused the correct task but also hid the
+unaffected demo. In a live diagnostic the model expanded the first name in
+the promise to the full name. The longer quote was absent from the source.
+We now extract the original promise sentence directly from the retrieved
+recipient passage. The model cannot supply a replacement date. After the
+fix the browser showed one open demo and one paused lead, including after
+a new conversation. A regression test covers both the name expansion and
+a fabricated deadline.
+
+The same issue recurred in a direct question about the portfolio and the
+earlier promise. In two diagnostics Gemini inserted the builder's surname
+into a first-name-only quote. Exact validation correctly dropped it, leaving
+the user with only half the answer. Each retrieved note now has numbered
+sentences. Gemini selects a source ID and sentence number and the server
+copies the text. The original failing workspace then returned the portfolio
+and the unaltered promise with zero writes. The live test checks both.

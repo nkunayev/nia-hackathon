@@ -51,6 +51,10 @@ def test_full_story(run):
     before = run("ask", "What did I build, and what did I promise the other builder?")
     assert not before["opportunities"]
     assert len({q["source_id"] for q in before["facts"]}) == 2
+    assert any("QuoteKit" in q["quote"] for q in before["facts"])
+    assert any(
+        "I promised Imani a private heads-up" in q["quote"] for q in before["facts"]
+    )
     for r in (run("add", "examples/buyer.txt"), run("ask", question)):
         a, b = r["opportunities"]
         assert a["target"] == "Maya Chen" and a["due_at"] == "2026-12-17T17:00:00-08:00"

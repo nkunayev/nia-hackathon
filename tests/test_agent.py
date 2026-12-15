@@ -5,7 +5,7 @@ from nia.app import create_app
 import pytest
 from nia.agent import Agent, validate
 from nia.memory import ROOT
-from nia.models import Discovery, Match, Quote
+from nia.models import Discovery, Match, Citation
 from nia.store import Store, passage
 
 
@@ -33,22 +33,20 @@ def agent(tmp_path):
         memory.docs.append(passage(n))
     a, b, c = [doc[4:20] for doc in memory.docs]
 
-    def quote(key, i):
-        return Quote(
-            source_id=key, quote=store.note(key)["body"].split(". ")[i].rstrip(".")
-        )
-
     async def propose(*args):
         return Discovery(
-            facts=[],
+            facts=[
+                Citation(source_id=a, sentence=2),
+                Citation(source_id=b, sentence=4),
+            ],
             opportunities=[
                 Match(
                     private_lead=False,
                     target="Maya Chen",
                     project="QuoteKit",
-                    buyer_problem=quote(c, 1),
-                    builder_capability=quote(a, 1),
-                    commitment=quote(c, 3).quote,
+                    buyer_problem=Citation(source_id=c, sentence=2),
+                    builder_capability=Citation(source_id=a, sentence=2),
+                    commitment="",
                     buyer_phrase="after shipping",
                     builder_phrase="including freight",
                 ),
@@ -56,9 +54,9 @@ def agent(tmp_path):
                     private_lead=True,
                     target="Imani Cole",
                     project="",
-                    buyer_problem=quote(c, 1),
-                    builder_capability=quote(b, 1),
-                    commitment=quote(b, 3).quote,
+                    buyer_problem=Citation(source_id=c, sentence=2),
+                    builder_capability=Citation(source_id=b, sentence=2),
+                    commitment="",
                     buyer_phrase="PDF price sheets",
                     builder_phrase="PDF price sheets",
                 ),
@@ -86,6 +84,17 @@ def test_echo_is_not_evidence(agent):
     assert not result["opportunities"] and not result["retrieval"]["sources"]
 
 
+def test_citations_select_the_original_sentence(agent):
+    agent.memory.docs.pop()
+    result = asyncio.run(agent.discover("What did I build and promise?"))
+    assert [item["quote"] for item in result["facts"]] == [
+        "I built QuoteKit, a demo that ranks supplier quotes by total delivered cost, including freight.",
+        "I promised Imani a private heads-up if I found a relevant pilot.",
+    ]
+    agent.memory.docs.pop()
+    assert len(asyncio.run(agent.discover("What did I promise?"))["facts"]) == 1
+
+
 def test_grounding(agent):
     hits = asyncio.run(agent.chunks("next"))
     m = asyncio.run(agent.model()).opportunities[0]
@@ -93,8 +102,9 @@ def test_grounding(agent):
         ("target", "Someone Else"),
         ("project", "Imaginary"),
         ("builder_capability", m.buyer_problem),
-        ("buyer_problem", Quote(source_id="invented", quote=m.buyer_problem.quote)),
-        ("buyer_problem", Quote(source_id=m.buyer_problem.source_id, quote="made up")),
+        ("buyer_problem", Citation(source_id="invented", sentence=1)),
+        ("buyer_problem", Citation(source_id=m.buyer_problem.source_id, sentence=0)),
+        ("buyer_phrase", "made up"),
     ):
         assert validate(m.model_copy(update={field: value}), hits) is None
     a, b = asyncio.run(agent.discover("Next?"))["opportunities"]

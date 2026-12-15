@@ -174,7 +174,7 @@ function suggestion(c) {
       "blue",
     ),
     el("span", "", "edge"),
-    button(c.evidence[0].title, inspect),
+    button("Buyer need", inspect),
   );
   $("map").append(row);
 }
