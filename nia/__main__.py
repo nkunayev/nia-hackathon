@@ -11,6 +11,18 @@ from .agent import Agent
 
 async def main(cmd, *args):
     agent = Agent(Store(), Memory())
+    if cmd == "serve":
+        import uvicorn
+        from .app import create_app
+
+        server = uvicorn.Server(
+            uvicorn.Config(
+                create_app(agent), host="127.0.0.1", port=8000, access_log=False
+            )
+        )
+        print(f"NIA · {DATASET} · http://127.0.0.1:8000", file=out, flush=True)
+        await server.serve()
+        return
     if cmd == "doctor":
         return dict(
             python=platform.python_version(),
@@ -41,6 +53,19 @@ async def main(cmd, *args):
     raise ValueError("Unknown command")
 
 
+async def run():
+    args = sys.argv[1:]
+    counts = {"doctor": 1, "serve": 1, "load": 1, "ask": 2, "add": 2, "correct": 2}
+    if not args or len(args) != counts.get(args[0]):
+        print(
+            'Usage: python -m nia {doctor|load|serve|ask "question"|add note.txt|correct correction.txt}',
+            file=out,
+        )
+        sys.exit(2)
+    async with asyncio.timeout(None if args[0] == "serve" else 240):
+        return await main(*args)
+
+
 if __name__ == "__main__":
     # Keep third-party provider logs and exception bodies off the terminal.
     out = os.fdopen(os.dup(1), "w")
@@ -49,15 +74,20 @@ if __name__ == "__main__":
         os.dup2(sink.fileno(), 2)
     try:
         print(
-            json.dumps(asyncio.run(main(*sys.argv[1:])), ensure_ascii=False, indent=2),
+            json.dumps(asyncio.run(run()), ensure_ascii=False, indent=2),
             file=out,
         )
     except Exception as exc:
-        import traceback
-
-        print(
-            type(exc).__name__,
-            [(f.name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)[-6:]],
-            file=out,
-        )
+        message = "Check provider access and retry. Pending corrections block actions locally."
+        if isinstance(exc, ValueError) and str(exc).startswith(
+            (
+                "Check LLM_",
+                "Check EMBEDDING_",
+                "Missing LLM_",
+                "Specify a correction",
+                "Expected ",
+            )
+        ):
+            message = str(exc)
+        print(type(exc).__name__, message, file=out)
         sys.exit(1)

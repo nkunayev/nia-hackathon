@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NIA · Personal follow-ups</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/orbit.svg" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <b class="brand"><img src="/orbit.svg" alt="" width="43" />NIA</b>
+        <span class="workspace">Sample workspace</span>
+        <span id="state">Opening memory…</span>
+        <button id="fresh">New conversation</button>
+        <button class="blue" id="add">＋ Add memory</button>
+      </div>
+    </header>
+    <main>
+      <h1>What should I follow up on?</h1>
+      <form id="ask">
+        <svg
+          viewBox="0 0 24 24"
+          width="23"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 7 7" />
+        </svg>
+        <input
+          id="question"
+          maxlength="600"
+          aria-label="Ask about your memories"
+          placeholder="Ask about your memories…"
+        />
+        <button class="blue">Find connections</button>
+      </form>
+      <div class="message" role="status">
+        <span id="notice"></span> <button hidden id="retry">Retry</button>
+      </div>
+      <div class="layout">
+        <section>
+          <h2>Follow-ups</h2>
+          <div id="results"></div>
+          <details id="trace" hidden>
+            <summary>Retrieval details</summary>
+            <div></div>
+          </details>
+        </section>
+        <aside>
+          <h2>Memory map</h2>
+          <div id="map"></div>
+          <button id="correct">
+            Correct memory <span aria-hidden="true">↗</span>
+          </button>
+          <div id="blocks"></div>
+          <h2>Saved tasks</h2>
+          <div id="tasks"></div>
+        </aside>
+      </div>
+    </main>
+    <dialog id="editor" aria-labelledby="heading">
+      <form id="note">
+        <h2 id="heading">Add memory</h2>
+        <p id="hint"></p>
+        <label id="label"
+          >Title (optional)<input id="title" maxlength="80"
+        /></label>
+        <div id="restriction" hidden>
+          <label
+            >Person’s name<input
+              id="target"
+              maxlength="70"
+              placeholder="Full name"
+          /></label>
+          <label
+            >Permission<select id="policy">
+              <option value="correction">Pause follow-ups</option>
+              <option value="restore">Allow follow-ups again</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Memory<textarea
+            id="body"
+            required
+            maxlength="4000"
+            rows="6"
+          ></textarea>
+        </label>
+        <p class="muted">
+          Use fictional details only. Gemini processes notes and questions.
+        </p>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="blue">Save &amp; find connections</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -42,17 +42,26 @@ class Memory:
         self.sdk = configure()
 
     async def write(self, passage):
-        await self.sdk.remember(passage, dataset_name=DATASET, self_improvement=False)
+        await self.sdk.remember(
+            passage, dataset_name=DATASET, self_improvement=False, chunk_size=8192
+        )
 
     async def search(self, question, graph=False):
         types = self.sdk.SearchType
-        results = await self.sdk.recall(
-            question,
-            datasets=[DATASET],
-            scope="graph",
-            auto_route=False,
-            query_type=types.GRAPH_COMPLETION if graph else types.CHUNKS,
-            only_context=graph,
-            top_k=20,
-        )
+        from cognee.exceptions import CogneeValidationError
+
+        try:
+            results = await self.sdk.recall(
+                question,
+                datasets=[DATASET],
+                scope="graph",
+                auto_route=False,
+                query_type=types.GRAPH_COMPLETION if graph else types.CHUNKS,
+                only_context=graph,
+                top_k=20,
+            )
+        except CogneeValidationError:
+            if not (HOME / "system").exists():
+                return []
+            raise
         return [r.text for r in results]

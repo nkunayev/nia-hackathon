@@ -1,4 +1,7 @@
 import asyncio
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from nia.app import create_app
 import pytest
 from nia.agent import Agent, validate
 from nia.memory import ROOT
@@ -76,7 +79,7 @@ def test_withhold(agent, omit, expected):
 
 
 def test_echo_is_not_evidence(agent):
-    question = " ".join(agent.memory.docs)
+    question = agent.memory.docs[-1]
     agent.memory.docs.clear()
     result = asyncio.run(agent.discover(question))
     assert result["retrieval"]["graph_entries"] == 1
@@ -88,7 +91,6 @@ def test_grounding(agent):
     m = asyncio.run(agent.model()).opportunities[0]
     for field, value in (
         ("target", "Someone Else"),
-        ("commitment", "I promised Maya Friday"),
         ("project", "Imaginary"),
         ("builder_capability", m.buyer_problem),
         ("buyer_problem", Quote(source_id="invented", quote=m.buyer_problem.quote)),
@@ -101,6 +103,24 @@ def test_grounding(agent):
     assert not any(word in b["draft"] for word in ("Maya", "Cedar", "PDF"))
 
 
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        "I promised Maya Friday",
+        "I promised Maya Chen a relevant demo by December 17, 2026 at 5 PM Pacific.",
+    ],
+)
+def test_use_actual_promise_when_model_rewrites_it(agent, replacement):
+    m = asyncio.run(agent.model()).opportunities[0]
+    m.commitment = replacement
+    card = validate(m, asyncio.run(agent.chunks("next")))
+    assert (
+        card["commitment"]
+        == "I promised Maya a relevant demo by December 17, 2026 at 5 PM Pacific."
+    )
+    assert card["due_at"] == "2026-12-17T17:00:00-08:00"
+
+
 def test_reversed_lead_is_rejected(agent):
     lead = asyncio.run(agent.model()).opportunities[1]
     lead.buyer_problem, lead.builder_capability = (
@@ -110,3 +130,110 @@ def test_reversed_lead_is_rejected(agent):
     lead.buyer_phrase, lead.builder_phrase = lead.builder_phrase, lead.buyer_phrase
     lead.commitment = ""
     assert validate(lead, asyncio.run(agent.chunks("follow up"))) is None
+
+
+@pytest.fixture
+def client(agent):
+    origin = "http://127.0.0.1:8000"
+    with TestClient(
+        create_app(agent), base_url=origin, headers={"origin": origin}
+    ) as c:
+        yield c
+
+
+def ask(client):
+    return client.post(
+        "/api/discover", json={"question": "Follow up?", "conversation": str(uuid4())}
+    )
+
+
+def test_actions_restart_and_correction(agent, client, tmp_path):
+    assert client.get("/api/status").json()["count"] == 3
+    assert client.get("/").status_code == 200
+    cards = ask(client).json()["opportunities"]
+    for card in cards:
+        for _ in range(2):
+            assert (
+                client.post("/api/tasks", json={"handle": card["handle"]}).status_code
+                == 200
+            )
+    again = ask(client).json()["opportunities"]
+    assert (
+        len(client.post("/api/tasks", json={"handle": again[0]["handle"]}).json()) == 2
+    )
+    body = dict(
+        kind="correction",
+        target="Imani Cole",
+        text=(ROOT / "examples/correction.txt").read_text(),
+    )
+    result = client.post("/api/memories", json=body).json()
+    assert [c["target"] for c in result["opportunities"]] == ["Maya Chen"]
+    assert (
+        client.post("/api/tasks", json={"handle": again[1]["handle"]}).status_code
+        == 409
+    )
+    assert (
+        client.patch("/api/tasks/" + cards[1]["id"], json={"state": "done"}).status_code
+        == 409
+    )
+    assert (
+        client.patch("/api/tasks/" + cards[0]["id"], json={"state": "done"}).status_code
+        == 200
+    )
+    second = Agent(Store(tmp_path), agent.memory, agent.model)
+    assert [t["state"] for t in second.store.tasks()] == ["paused", "done"]
+    assert not asyncio.run(second.discover("follow up"))["opportunities"]
+    assert not second.handles
+    client.post(
+        "/api/memories",
+        json=dict(kind="restore", target="Imani Cole", text="Interested again."),
+    )
+    assert [t["state"] for t in second.store.tasks()] == ["open", "done"]
+
+
+def test_failed_correction(agent, client):
+    async def fail(text):
+        raise RuntimeError("private diagnostic")
+
+    agent.memory.write = fail
+    resp = client.post(
+        "/api/memories", json=dict(kind="correction", target="Imani Cole", text="Pause")
+    )
+    assert resp.status_code == 503 and "private diagnostic" not in resp.text
+    assert client.get("/api/status").json()["pending"] == 1
+    assert agent.store.blocked("Imani")
+    assert not agent.store.blocked("Maya")
+
+
+def test_recall_failure_and_empty(agent, client):
+    docs = agent.memory.docs
+    agent.memory.docs = []
+    assert not ask(client).json()["opportunities"]
+
+    async def fail(*args, **kwargs):
+        raise TimeoutError
+
+    agent.memory.search = fail
+    assert ask(client).status_code == 504
+    agent.memory = Recall()
+    agent.memory.docs = docs
+    assert len(ask(client).json()["opportunities"]) == 2
+
+
+def test_http_boundaries(client):
+    assert client.post("/api/tasks", json={"action": "spoof"}).status_code == 422
+    assert (
+        client.post(
+            "/api/tasks", json={}, headers={"origin": "https://example.org"}
+        ).status_code
+        == 403
+    )
+    assert client.post("/api/tasks", content="{}").status_code == 415
+    assert (
+        client.post(
+            "/api/memories", json=dict(kind="note", text="x" * 4001)
+        ).status_code
+        == 422
+    )
+    assert client.get("/.env").status_code == 404
+    assert client.get("/api/status", headers={"host": "example.org"}).status_code == 400

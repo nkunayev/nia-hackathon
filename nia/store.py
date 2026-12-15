@@ -16,12 +16,27 @@ class Store:
         self.db.execute("""CREATE TABLE IF NOT EXISTS notes(
             id TEXT PRIMARY KEY, kind TEXT, title TEXT, body TEXT, target TEXT,
             captured TEXT, ready INTEGER DEFAULT 0)""")
+        self.db.execute(
+            """CREATE TABLE IF NOT EXISTS tasks(
+            id TEXT PRIMARY KEY, target TEXT, action TEXT, due_at TEXT, state TEXT DEFAULT 'open')"""
+        )
 
     def register(self, kind, title, body, target=""):
         body = body.replace("\r\n", "\n").replace("\r", "\n").strip()
         if not body or len(body) > 4000 or "\0" in body:
             raise ValueError("Expected 1–4000 characters")
         key = digest(kind, body, target)
+        if target:
+            last = self.db.execute(
+                "SELECT id,kind,body FROM notes WHERE target=? COLLATE NOCASE ORDER BY rowid DESC LIMIT 1",
+                (target,),
+            ).fetchone()
+            if last:
+                key = (
+                    last["id"]
+                    if (last["kind"], last["body"]) == (kind, body)
+                    else digest(key, last["id"])
+                )
         with self.db:
             self.db.execute(
                 "INSERT OR IGNORE INTO notes VALUES(?,?,?,?,?,?,0)",
@@ -34,18 +49,56 @@ class Store:
                     datetime.now(timezone.utc).isoformat(),
                 ),
             )
+            if target:
+                self.sync_tasks()
         return self.note(key)
 
     def blocks(self):
-        return [
-            r[0]
-            for r in self.db.execute("SELECT target FROM notes WHERE kind='correction'")
-        ]
+        return [dict(r) for r in self.db.execute("""
+            SELECT target,body,ready,captured FROM notes WHERE rowid IN
+            (SELECT max(rowid) FROM notes WHERE target!='' GROUP BY lower(target))
+            AND (kind='correction' OR ready=0)""")]
 
     def blocked(self, name):
-        return any(
-            name.casefold().split()[0] == t.casefold().split()[0] for t in self.blocks()
-        )
+        parts = name.casefold().split()
+        for block in self.blocks():
+            other = block["target"].casefold().split()
+            if parts == other or (
+                min(len(parts), len(other)) == 1 and parts[0] == other[0]
+            ):
+                return True
+        return False
+
+    def sync_tasks(self):
+        for row in self.tasks():
+            if row["state"] != "done":
+                state = "paused" if self.blocked(row["target"]) else "open"
+                self.db.execute(
+                    "UPDATE tasks SET state=? WHERE id=?", (state, row["id"])
+                )
+
+    def tasks(self):
+        return [
+            dict(r) for r in self.db.execute("SELECT * FROM tasks ORDER BY rowid DESC")
+        ]
+
+    def create(self, card):
+        with self.db:
+            if self.blocked(card["target"]):
+                raise LookupError
+            self.db.execute(
+                "INSERT OR IGNORE INTO tasks(id,target,action,due_at) VALUES(:id,:target,:action,:due_at)",
+                card,
+            )
+        return self.tasks()
+
+    def complete(self, key):
+        with self.db:
+            if not self.db.execute(
+                "UPDATE tasks SET state='done' WHERE id=? AND state='open'", (key,)
+            ).rowcount:
+                raise LookupError
+        return self.tasks()
 
     def note(self, key):
         return self.db.execute("SELECT * FROM notes WHERE id=?", (key,)).fetchone()
@@ -53,6 +106,7 @@ class Store:
     def ready(self, key):
         with self.db:
             self.db.execute("UPDATE notes SET ready=1 WHERE id=?", (key,))
+            self.sync_tasks()
 
 
 def passage(n):

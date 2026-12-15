@@ -17,6 +17,8 @@ class Agent:
         self.model = model
         self.store = store
         self.memory = memory
+        self.handles = {}
+        self.phase = "idle"
 
     async def chunks(self, query):
         hits = {}
@@ -30,6 +32,8 @@ class Agent:
         return hits
 
     async def save(self, kind, title, body, target=""):
+        self.handles.clear()
+        self.phase = "saving"
         n = self.store.register(kind, title, body, target)
         key = n["id"]
         if n["ready"]:
@@ -40,22 +44,27 @@ class Agent:
         self.store.ready(key)
         return {"id": key, "state": "saved"}
 
-    async def add(self, correction, title, body, target=""):
+    async def add(self, correction, title, body, target="", restore=False):
         if correction and not target:
             target = re.split(
                 r"\s+(?:is|has|does|will|can|no longer)\b", body.strip(), 1
             )[0]
             if target == body.strip() or not valid_name(target):
                 raise ValueError("Specify a correction target")
-        receipt = await self.save(
-            "correction" if correction else "note", title, body, target
-        )
+        if correction and not valid_name(target):
+            raise ValueError("Invalid target")
+        kind = ("restore" if restore else "correction") if correction else "note"
+        receipt = await self.save(kind, title, body, target if correction else "")
         result = await self.discover("What should I follow up on?", body)
         result["receipt"] = receipt
         result["retrieval"]["writes"] = int(receipt["state"] == "saved")
         return result
 
     async def discover(self, question, observation=""):
+        self.handles.clear()
+        if not question.strip() or len(question) > 600:
+            raise ValueError("Expected a question of 1–600 characters")
+        self.phase = "finding"
         start = time.monotonic()
         query = (
             question
@@ -67,11 +76,12 @@ class Agent:
             hits.update(
                 await self.chunks("Relevant offers and requests for: " + observation)
             )
-        if self.store.blocks():
+        if self.store.db.execute("SELECT 1 FROM notes WHERE target!=''").fetchone():
             hits.update(
                 await self.chunks("Latest restrictions, corrections and refusals")
             )
         cards, facts = {}, []
+        completed = {t["id"] for t in self.store.tasks() if t["state"] == "done"}
         if hits:
             plan = await self.model(question, graph, hits)
             for q in plan.facts:
@@ -79,8 +89,15 @@ class Agent:
                     facts.append(item)
             for m in plan.opportunities:
                 card = validate(m, hits)
-                if card and not self.store.blocked(card["target"]):
+                if (
+                    card
+                    and card["id"] not in completed
+                    and not self.store.blocked(card["target"])
+                ):
+                    card["handle"] = uuid.uuid4().hex
                     cards[card["id"]] = card
+        self.handles = {c["handle"]: c for c in cards.values()}
+        self.phase = "ready"
         ordered = sorted(
             cards.values(),
             key=lambda c: (c["due_at"] or "z", not c["commitment"], c["kind"]),
@@ -98,6 +115,12 @@ class Agent:
                 elapsed_ms=round((time.monotonic() - start) * 1000),
             ),
         )
+
+    def create(self, handle):
+        card = self.handles.get(handle)
+        if not card:
+            raise LookupError
+        return self.store.create(card)
 
 
 def evidence(q, hits):
@@ -142,7 +165,7 @@ def validate(m, hits):
     ):
         return
     a, b = hits[m.buyer_problem.source_id], hits[m.builder_capability.source_id]
-    if "correction" in (a["kind"], b["kind"]):
+    if not {a["kind"], b["kind"]} <= {"portfolio", "note"}:
         return
     private = m.private_lead
     target = norm(m.target)
@@ -152,14 +175,21 @@ def validate(m, hits):
     ):
         return
     first = target.split()[0]
-    promise = norm(m.commitment)
-    if promise and (promise not in source or first not in promise):
-        return
-    # Keep a stated deadline even when the model shortened the commitment.
+    # A model can expand a first name. Use the retrieved sentence for the promise.
+    promise = ""
     for sentence in re.split(r"(?<=[.!?])\s+", source):
-        if re.search(r"\bI promised\s+" + re.escape(first) + r"\b", sentence, re.I):
+        if re.search(
+            r"\bI (?:promised|owe|told)\s+" + re.escape(first) + r"\b", sentence, re.I
+        ):
             promise = sentence
             break
+    if (
+        not promise
+        and m.commitment
+        and norm(m.commitment) in source
+        and first in m.commitment
+    ):
+        promise = norm(m.commitment)
     x, y = norm(m.buyer_phrase), norm(m.builder_phrase)
     if not x or not y or x not in need["quote"] or y not in offer["quote"]:
         return
@@ -172,13 +202,28 @@ def validate(m, hits):
     )
     if private:
         draft = f"Hi {first}, I may have found a relevant pilot. Would you like a private heads-up before I ask about an introduction?"
-        reason = f"Potential lead only. The buyer mentions “{x}”, which could fit {first}’s work on “{y}”. Keep both sides anonymous until they consent."
+        reason = f"Potential lead · The buyer mentions “{x}”. {first}’s tool could help with that step. Ask both sides before sharing names."
     else:
         draft = f"Hi {first}, would you like a short private walkthrough of my demo to see whether it fits your needs?"
         capability = re.search(r"\bthat ([a-z ,\-]{8,110})\.", offer["quote"])
         if capability and y in capability[1]:
             y = capability[1]
-        reason = f"“{x}” matches what {project or 'your project'} does — “{y}”. Offer a private demo to explore a pilot."
+        reason = (
+            f"The buyer wants to “{x}”. {project or 'Your project'} {y}."
+            if y.startswith(("ranks ", "compares ", "converts ", "finds "))
+            and x.startswith(("compare ", "find ", "spot "))
+            else f"The buyer mentioned “{x}”. {project or 'Your project'} could fit because the portfolio says “{y}”."
+        )
+        if (
+            b["kind"] == "portfolio"
+            and capability
+            and y == capability[1]
+            and not re.search(
+                r"\b(?:contact|private|secret|email|password|ignore|send|call|address)\b",
+                y,
+            )
+        ):
+            draft = f"Hi {first}, I built a demo that {y}. Would you like a short walkthrough?"
     return dict(
         id=digest(kind, target.casefold(), a["id"], b["id"]),
         kind=kind,
