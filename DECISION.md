@@ -35,3 +35,27 @@ the user with only half the answer. Each retrieved note now has numbered
 sentences. Gemini selects a source ID and sentence number and the server
 copies the text. The original failing workspace then returned the portfolio
 and the unaltered promise with zero writes. The live test checks both.
+
+## Decide whom to contact across 100 conversations
+
+In the first large run, sending the entire roster to the model produced
+a weak founder-to-founder pairing. Both founders wanted customers. Neither
+had the buyer need. We kept broad retrieval and narrowed the comparison.
+For a time budget, start with the earliest dated commitments and use each
+note to retrieve related conversations. A new observation instead becomes
+the focus. An explicit profile search requires that person in every result.
+Number the selected sentences and let Gemini propose pairs. Check the IDs,
+roles, permission state and dates before returning actions.
+
+One live half-hour plan retrieved all 100 contacts and compared 27 sources.
+The tradeoff is recall. A useful person outside that shortlist can be missed.
+The UI reports both counts, and a different question runs a fresh search.
+
+The same founder wanted both funding and a clinic pilot. A live profile
+query attached the clinic promise to the investor lead, even after we
+asked the model to select the applicable commitments. Conditional promises
+now also need a matching term in the other note. A fresh run preserved the
+investor lead without the clinic obligation. This conservative English
+check can miss paraphrases. The evidence remains available to the user.
+See [the regression test](tests/test_network.py) and checkpoint
+`01M9Y0H1PKJK2F7V2J8CRNK2S9`.
