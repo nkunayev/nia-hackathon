@@ -29,6 +29,13 @@ async def main(cmd, *args):
                 ("note", "Earlier conversation", "conversation.txt"),
             ]
         ]
+    if cmd in ("add", "correct"):
+        from pathlib import Path
+
+        path = Path(args[0])
+        if not path.is_file() or path.suffix != ".txt" or path.stat().st_size > 16000:
+            raise ValueError("Expected a short text file")
+        return await agent.add(cmd == "correct", path.stem, path.read_text())
     if cmd == "ask":
         return await agent.discover(args[0])
     raise ValueError("Unknown command")

@@ -36,6 +36,17 @@ class Store:
             )
         return self.note(key)
 
+    def blocks(self):
+        return [
+            r[0]
+            for r in self.db.execute("SELECT target FROM notes WHERE kind='correction'")
+        ]
+
+    def blocked(self, name):
+        return any(
+            name.casefold().split()[0] == t.casefold().split()[0] for t in self.blocks()
+        )
+
     def note(self, key):
         return self.db.execute("SELECT * FROM notes WHERE id=?", (key,)).fetchone()
 
