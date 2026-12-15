@@ -91,11 +91,12 @@ class Agent:
             )
         cards, facts = {}, []
         completed = {t["id"] for t in self.store.tasks() if t["state"] == "done"}
-        conference = any(n["kind"] == "contact" for n in hits.values())
+        contacts = network.people(hits, self.store)
+        conference = bool(contacts)
         considered = len(hits)
         if conference:
             facts, candidates, considered = await network.plan(
-                question, graph, hits, self, focus
+                question, graph, hits, self, contacts, focus
             )
             for card in candidates:
                 if card["id"] not in completed:
@@ -136,6 +137,7 @@ class Agent:
         return dict(
             facts=facts,
             opportunities=ordered,
+            directory=list(contacts.values()),
             minutes_per_action=10 if conference else None,
             retrieval=dict(
                 request_id=uuid.uuid4().hex,

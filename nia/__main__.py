@@ -88,10 +88,10 @@ if __name__ == "__main__":
         os.dup2(sink.fileno(), 1)
         os.dup2(sink.fileno(), 2)
     try:
-        print(
-            json.dumps(asyncio.run(run()), ensure_ascii=False, indent=2),
-            file=out,
-        )
+        result = asyncio.run(run())
+        if isinstance(result, dict):
+            result.pop("directory", None)
+        print(json.dumps(result, ensure_ascii=False, indent=2), file=out)
     except Exception as exc:
         message = "Check provider access and retry. Pending corrections block actions locally."
         if isinstance(exc, ValueError) and str(exc).startswith(

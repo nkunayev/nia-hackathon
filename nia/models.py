@@ -1,5 +1,6 @@
 import asyncio
 import json
+import math
 import os
 import re
 import httpx
@@ -73,6 +74,21 @@ async def propose(question, graph, hits):
     return await generate(PROMPT, data, Discovery)
 
 
+def retry_seconds(response):
+    if response.status_code != 429:
+        return 2
+    delay = response.headers.get("retry-after")
+    if not delay:
+        try:
+            details = response.json()["error"]["details"]
+            delay = next((d["retryDelay"] for d in details if "retryDelay" in d), "")
+        except (KeyError, TypeError, ValueError):
+            delay = ""
+    if not re.fullmatch(r"\d{1,6}(?:\.\d+)?s?", str(delay)):
+        return 5
+    return max(1, math.ceil(float(str(delay).removesuffix("s"))))
+
+
 async def generate(prompt, data, schema):
     model = os.environ["LLM_MODEL"].removeprefix("gemini/")
     payload = dict(
@@ -92,7 +108,10 @@ async def generate(prompt, data, schema):
                 json=payload,
             )
             if not attempt and response.status_code in (429, 500, 502, 503, 504):
-                await asyncio.sleep(2)
+                delay = retry_seconds(response)
+                if delay > 60:
+                    response.raise_for_status()
+                await asyncio.sleep(delay)
                 continue
             response.raise_for_status()
             try:

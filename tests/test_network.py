@@ -1,5 +1,6 @@
 import asyncio
 from collections import Counter
+import httpx
 import pytest
 from nia import network
 from nia.agent import Agent
@@ -59,6 +60,13 @@ def test_people_come_from_memory(conference):
     assert not asyncio.run(conference.discover("What next?"))["opportunities"]
 
 
+def test_offer_must_support_condition(conference):
+    contacts = {p["name"]: p for p in asyncio.run(conference.directory())}
+    promise = contacts["Tessa Lin"]["commitment"]
+    assert network.supports_condition(promise, contacts["June Park"]["note"])
+    assert not network.supports_condition(promise, contacts["Ravi Desai"]["note"])
+
+
 def test_rank_budget_and_consent(conference, monkeypatch):
     async def choose(prompt, data, schema):
         lines = {s: i for r in data["records"] for i, s in r["lines"].items()}
@@ -69,7 +77,14 @@ def test_rank_budget_and_consent(conference, monkeypatch):
 
         def pair(a, b):
             return network.Pair(
-                need=sentence(a), offer=sentence(b), requester="", project=""
+                need=sentence(a),
+                offer=sentence(b),
+                requester="",
+                provider="",
+                project="",
+                commitments=[
+                    i for s, i in lines.items() if s.startswith("I promised ")
+                ],
             )
 
         return schema(
@@ -90,7 +105,9 @@ def test_rank_budget_and_consent(conference, monkeypatch):
     result = ask()
     assert not result["facts"] and result["retrieval"]["contacts"] == 100
     cards = result["opportunities"]
-    assert [c["target"] for c in cards] == ["June Park", "Dana Brooks", "Grace Wong"]
+    assert [c["target"] for c in cards] == ["June Park", "Nico Alvarez", "Grace Wong"]
+    assert "I promised Dana" in cards[1]["commitment"]
+    assert "Dana" not in cards[1]["draft"]
     first = cards[0]
     assert "Tessa" not in first["draft"]
     conference.create(first["handle"])
@@ -102,3 +119,78 @@ def test_rank_budget_and_consent(conference, monkeypatch):
         conference.create(first["handle"])
     with pytest.raises(LookupError):
         conference.store.create(first)
+
+
+def test_new_offer_matches_a_prior_need(conference, monkeypatch):
+    async def choose(prompt, data, schema):
+        lines = {s: i for r in data["records"] for i, s in r["lines"].items()}
+
+        def sentence(text):
+            return next(i for s, i in lines.items() if s.startswith(text))
+
+        assert sum(r["focus"] for r in data["records"]) == 1
+        return schema(
+            pairs=[
+                network.Pair(
+                    need=sentence("June manages"),
+                    offer=sentence("Rae Hsu built"),
+                    requester="",
+                    provider=name,
+                    project="",
+                    commitments=[sentence("I promised June"), 999],
+                )
+                for name in ["Rae Hsu", "Rae H", "Missing Name"]
+            ]
+        )
+
+    monkeypatch.setattr(network, "generate", choose)
+    result = asyncio.run(
+        conference.add(
+            False,
+            "New builder",
+            "Rae Hsu built a tool to predict clinic cancellations.",
+        )
+    )
+    (card,) = result["opportunities"]
+    assert card["participants"] == ["June Park", "Rae Hsu"]
+    assert card["due_at"] == "2026-12-16T10:00:00-08:00"
+    assert "Rae" not in card["draft"]
+    assert len(result["directory"]) == 100
+    again = asyncio.run(conference.discover("What should I follow up on?"))
+    assert not again["retrieval"]["writes"]
+    assert [c["id"] for c in again["opportunities"]] == [card["id"]]
+    asyncio.run(conference.save("correction", "Pause", "Rae Hsu declined.", "Rae Hsu"))
+    assert not asyncio.run(conference.discover("What should I follow up on?"))[
+        "opportunities"
+    ]
+
+
+def test_retry_rate_limit(monkeypatch):
+    from nia import models
+
+    delays = []
+
+    async def sleep(delay):
+        delays.append(delay)
+
+    async def post(self, url, **kwargs):
+        if not delays:
+            return httpx.Response(
+                429, json={"error": {"details": [{"retryDelay": "8.25s"}]}}
+            )
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"candidates": [{"content": {"parts": [{"text": '{"facts":[]}'}]}}]},
+        )
+
+    monkeypatch.setenv("LLM_MODEL", "test")
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    assert not asyncio.run(models.generate("test", {}, network.Answer)).facts
+    assert delays == [9]
+    assert (
+        models.retry_seconds(httpx.Response(429, headers={"Retry-After": "25"})) == 25
+    )
+    assert models.retry_seconds(httpx.Response(429, text="invalid")) == 5

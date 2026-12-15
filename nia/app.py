@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .memory import ROOT, DATASET, SPACE
+from .models import retry_seconds
 
 
 class Input(BaseModel):
@@ -93,7 +94,8 @@ def create_app(agent, port=8000):
                     isinstance(exc, httpx.HTTPStatusError)
                     and exc.response.status_code == 429
                 ):
-                    message = "Gemini is busy. Wait a moment and retry."
+                    code = 429
+                    message = f"Gemini reached its request limit. Retry in {retry_seconds(exc.response)} seconds."
                 if isinstance(exc, ValueError) and str(exc) in (
                     "Specify a correction target",
                     "Invalid target",
