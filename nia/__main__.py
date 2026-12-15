@@ -15,12 +15,15 @@ async def main(cmd, *args):
         import uvicorn
         from .app import create_app
 
+        port = int(os.getenv("NIA_PORT", "8000"))
+        if not 1024 <= port <= 65535:
+            raise ValueError("Expected a port between 1024 and 65535")
         server = uvicorn.Server(
             uvicorn.Config(
-                create_app(agent), host="127.0.0.1", port=8000, access_log=False
+                create_app(agent, port), host="127.0.0.1", port=port, access_log=False
             )
         )
-        print(f"NIA · {DATASET} · http://127.0.0.1:8000", file=out, flush=True)
+        print(f"NIA · {DATASET} · http://127.0.0.1:{port}", file=out, flush=True)
         await server.serve()
         return
     if cmd == "doctor":
@@ -33,6 +36,10 @@ async def main(cmd, *args):
             storage=True,
             methods=[m for m in ("remember", "recall") if hasattr(agent.memory.sdk, m)],
         )
+    if cmd == "network":
+        from .network import load_network
+
+        return await load_network(agent, lambda line: print(line, file=out, flush=True))
     if cmd == "load":
         return [
             await agent.save(kind, title, (ROOT / "data/nia" / file).read_text())
@@ -55,14 +62,22 @@ async def main(cmd, *args):
 
 async def run():
     args = sys.argv[1:]
-    counts = {"doctor": 1, "serve": 1, "load": 1, "ask": 2, "add": 2, "correct": 2}
+    counts = {
+        "doctor": 1,
+        "serve": 1,
+        "load": 1,
+        "network": 1,
+        "ask": 2,
+        "add": 2,
+        "correct": 2,
+    }
     if not args or len(args) != counts.get(args[0]):
         print(
-            'Usage: python -m nia {doctor|load|serve|ask "question"|add note.txt|correct correction.txt}',
+            'Usage: python -m nia {doctor|load|network|serve|ask "question"|add note.txt|correct correction.txt}',
             file=out,
         )
         sys.exit(2)
-    async with asyncio.timeout(None if args[0] == "serve" else 240):
+    async with asyncio.timeout({"serve": None, "network": 1800}.get(args[0], 240)):
         return await main(*args)
 
 

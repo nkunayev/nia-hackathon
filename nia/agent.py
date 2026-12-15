@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from .store import passage, digest
 from .memory import DATASET
 from .models import propose, sentences
+from . import network
 
 
 def norm(text):
@@ -55,12 +56,20 @@ class Agent:
             raise ValueError("Invalid target")
         kind = ("restore" if restore else "correction") if correction else "note"
         receipt = await self.save(kind, title, body, target if correction else "")
-        result = await self.discover("What should I follow up on?", body)
+        result = await self.discover(
+            "What should I follow up on?", body, "" if correction else receipt["id"]
+        )
         result["receipt"] = receipt
         result["retrieval"]["writes"] = int(receipt["state"] == "saved")
         return result
 
-    async def discover(self, question, observation=""):
+    async def directory(self):
+        hits = await self.chunks(
+            "Conference people, organizations, projects, commitments and interests"
+        )
+        return list(network.people(hits, self.store).values())
+
+    async def discover(self, question, observation="", focus=""):
         self.handles.clear()
         if not question.strip() or len(question) > 600:
             raise ValueError("Expected a question of 1–600 characters")
@@ -82,7 +91,17 @@ class Agent:
             )
         cards, facts = {}, []
         completed = {t["id"] for t in self.store.tasks() if t["state"] == "done"}
-        if hits:
+        conference = any(n["kind"] == "contact" for n in hits.values())
+        considered = len(hits)
+        if conference:
+            facts, candidates, considered = await network.plan(
+                question, graph, hits, self, focus
+            )
+            for card in candidates:
+                if card["id"] not in completed:
+                    card["handle"] = uuid.uuid4().hex
+                    cards[card["id"]] = card
+        elif hits:
             plan = await self.model(question, graph, hits)
             for q in plan.facts:
                 if (item := evidence(q, hits)) and item not in facts:
@@ -96,21 +115,36 @@ class Agent:
                 ):
                     card["handle"] = uuid.uuid4().hex
                     cards[card["id"]] = card
-        self.handles = {c["handle"]: c for c in cards.values()}
-        self.phase = "ready"
         ordered = sorted(
             cards.values(),
-            key=lambda c: (c["due_at"] or "z", not c["commitment"], c["kind"]),
+            key=lambda c: (
+                c["due_at"] or "z",
+                not c["commitment"],
+                c["kind"] != "project_fit",
+            ),
         )
+        budget = re.search(r"\b(\d{1,3})\s*(?:min(?:ute)?s?)\b", question, re.I)
+        if conference:
+            # Estimate a ten-minute block to check evidence and prepare one private note.
+            limit = int(budget[1]) // 10 if budget else 5
+            distinct = {}
+            for card in ordered:
+                distinct.setdefault(card["target"], card)
+            ordered = list(distinct.values())[:limit]
+        self.handles = {c["handle"]: c for c in ordered}
+        self.phase = "ready"
         return dict(
             facts=facts,
             opportunities=ordered,
+            minutes_per_action=10 if conference else None,
             retrieval=dict(
                 request_id=uuid.uuid4().hex,
                 dataset=DATASET,
                 types=["GRAPH_COMPLETION", "CHUNKS"],
                 graph_entries=len(graph),
                 sources=list(hits),
+                contacts=sum(n["kind"] == "contact" for n in hits.values()),
+                model_sources=considered,
                 writes=0,
                 elapsed_ms=round((time.monotonic() - start) * 1000),
             ),

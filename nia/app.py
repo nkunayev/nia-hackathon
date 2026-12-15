@@ -35,7 +35,7 @@ class Done(Input):
     state: Literal["done"]
 
 
-def create_app(agent):
+def create_app(agent, port=8000):
     app = FastAPI(openapi_url=None)
     lock = asyncio.Lock()
     store = agent.store
@@ -43,7 +43,7 @@ def create_app(agent):
     @app.middleware("http")
     async def local(request: Request, call_next):
         host = request.headers.get("host")
-        if host not in ("127.0.0.1:8000", "localhost:8000"):
+        if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
             return JSONResponse({}, 400)
         if request.method != "GET":
             if request.headers.get("origin") != f"http://{host}":
@@ -68,6 +68,9 @@ def create_app(agent):
         return dict(
             space=SPACE,
             dataset=DATASET,
+            contacts=store.db.execute(
+                "SELECT count(*) FROM notes WHERE kind='contact' AND ready"
+            ).fetchone()[0],
             count=count,
             pending=pending,
             phase=agent.phase,
@@ -99,6 +102,10 @@ def create_app(agent):
             agent.handles.clear()
             agent.phase = "error"
             raise HTTPException(code, message)
+
+    @app.get("/api/people")
+    async def directory():
+        return await run(agent.directory)
 
     @app.post("/api/memories")
     async def save(note: Note):

@@ -20,6 +20,8 @@ class Store:
             """CREATE TABLE IF NOT EXISTS tasks(
             id TEXT PRIMARY KEY, target TEXT, action TEXT, due_at TEXT, state TEXT DEFAULT 'open')"""
         )
+        self.db.execute("""CREATE TABLE IF NOT EXISTS participants(
+            task TEXT, name TEXT, PRIMARY KEY(task,name))""")
 
     def register(self, kind, title, body, target=""):
         body = body.replace("\r\n", "\n").replace("\r", "\n").strip()
@@ -72,7 +74,13 @@ class Store:
     def sync_tasks(self):
         for row in self.tasks():
             if row["state"] != "done":
-                state = "paused" if self.blocked(row["target"]) else "open"
+                others = self.db.execute(
+                    "SELECT name FROM participants WHERE task=?", (row["id"],)
+                )
+                restricted = self.blocked(row["target"]) or any(
+                    self.blocked(r[0]) for r in others
+                )
+                state = "paused" if restricted else "open"
                 self.db.execute(
                     "UPDATE tasks SET state=? WHERE id=?", (state, row["id"])
                 )
@@ -84,11 +92,17 @@ class Store:
 
     def create(self, card):
         with self.db:
-            if self.blocked(card["target"]):
+            if self.blocked(card["target"]) or any(
+                self.blocked(name) for name in card.get("participants", [])
+            ):
                 raise LookupError
             self.db.execute(
                 "INSERT OR IGNORE INTO tasks(id,target,action,due_at) VALUES(:id,:target,:action,:due_at)",
                 card,
+            )
+            self.db.executemany(
+                "INSERT OR IGNORE INTO participants VALUES(?,?)",
+                [(card["id"], name) for name in card.get("participants", [])],
             )
         return self.tasks()
 

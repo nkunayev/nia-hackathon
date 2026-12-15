@@ -58,7 +58,7 @@ class Memory:
                 auto_route=False,
                 query_type=types.GRAPH_COMPLETION if graph else types.CHUNKS,
                 only_context=graph,
-                top_k=20,
+                top_k=20 if graph else 150,
             )
         except CogneeValidationError:
             if not (HOME / "system").exists():
