@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9XXRPW4ZCMJWTDY3SPFB4SA",
   "strategy": "manual-commit",
   "branch": "codex/nia-hackathon",
-  "checkpoints_count": 1,
+  "checkpoints_count": 2,
   "files_touched": [
     "DECISION.md",
     "nia/agent.py",
@@ -19,24 +19,31 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 49082,
+    "input_tokens": 92839,
     "cache_creation_tokens": 0,
-    "cache_read_tokens": 8154036,
-    "output_tokens": 12157,
-    "api_call_count": 57
+    "cache_read_tokens": 8811786,
+    "output_tokens": 14635,
+    "api_call_count": 77
   },
   "redaction": {
-    "replacements": 9076,
+    "replacements": 9081,
     "layers": {
       "betterleaks": 2,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 8,
       "credentialed_uri": 0,
-      "entropy": 9066,
+      "entropy": 9071,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0

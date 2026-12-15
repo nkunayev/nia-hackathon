@@ -1,0 +1,5 @@
+I want to work on UI while other thread is cooking with other stuff. Use impeccable for the UI, update it if it is outdated
+
+---
+
+[@Impeccable](plugin://impeccable@openai-curated-remote) start
