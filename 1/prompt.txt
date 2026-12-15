@@ -1,0 +1,17 @@
+how is this agent is different from just using claude and chatgpt?
+
+---
+
+how can we differ it from claude or chatgpt, and encourage people use NIA instead of just claude and chatgpt
+
+---
+
+what should we change in our current app for the hackathon to make this difference obvious to users and judges?
+
+---
+
+another thread is working now, will these changes contradict with another thread?
+
+---
+
+wait until the other thread finishes, then review the app and tell me what we still need to change to make NIA stand out from Claude and ChatGPT. Also, I have found out that I have 3.82 dollars of credit on claude platform with no active API key, do you think replacing it with gemini is better?
