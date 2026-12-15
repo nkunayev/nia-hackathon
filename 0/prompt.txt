@@ -1,0 +1,17 @@
+Review all four outgoing Entire checkpoints, including both sessions in the last two, for credentials or sensitive information. Confirm whether everything is safe to push. Do not push yet.
+
+---
+
+Push the five reviewed commits and all four Entire checkpoints to codex/nia-hackathon. Leave the uncommitted frontend changes untouched. Verify the push succeeded. Do not merge into main.
+
+---
+
+Verify that all four checkpoints are visible in the Entire web interface and that judges can access the repository and decision checkpoint. Give me the direct submission links. Do not change anything yet.
+
+---
+
+i think the demo is unimpressive, and info is to little. Expand the demo, because it is easy to remember two people, but much harder to navigate through 100 people remember them and find any opportunities and decide with action
+
+---
+
+yes
