@@ -1,0 +1,9 @@
+I want to work on UI while other thread is cooking with other stuff. Use impeccable for the UI, update it if it is outdated
+
+---
+
+[@Impeccable](plugin://impeccable@openai-curated-remote) start
+
+---
+
+Proceed with the redesign using Impeccable. Make the memory graph stand out and make sure you don’t interfere with the other thread’s work. Ask me what kind of design I want
