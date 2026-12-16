@@ -1,0 +1,1 @@
+My name is Casey. I built QuoteKit, a demo that ranks supplier quotes by total delivered cost, including freight. I can show it with sample data. I want to find a purchasing team willing to pilot it. I also built BadgeBee for event check-in.

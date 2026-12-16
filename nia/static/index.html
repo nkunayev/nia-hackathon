@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NIA · Personal opportunities</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/network.css" />
+    <script defer src="/network.js"></script>
+    <link rel="icon" href="/orbit.svg" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <b class="brand"><img src="/orbit.svg" alt="" width="43" />NIA</b>
+        <span class="workspace">Sample workspace</span>
+        <span id="state">Opening memory…</span>
+        <button id="fresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M20 12H4m7-7-7 7 7 7"
+            /></svg
+          >Back to overview
+        </button>
+        <button id="add">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Add conversation
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="overview">
+        <h1>Your opportunities</h1>
+        <form id="ask">
+          <svg
+            viewBox="0 0 24 24"
+            width="23"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 7 7" />
+          </svg>
+          <input
+            id="question"
+            maxlength="600"
+            aria-label="Ask about your network"
+            placeholder="Ask your network…"
+          />
+          <button class="blue">Discover opportunities</button>
+        </form>
+      </div>
+      <section id="goal" hidden>
+        <div><small>My goal</small><strong id="goal-text"></strong></div>
+        <button id="edit-goal">Edit profile</button>
+        <button class="blue" id="plan">Plan my next 30 minutes →</button>
+      </section>
+      <div class="message" role="status">
+        <span id="notice"></span> <button hidden id="retry">Retry</button>
+      </div>
+      <section id="impact" aria-live="polite" hidden></section>
+      <div class="layout">
+        <section class="work">
+          <h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5v6a4 4 0 0 0 4 4h12m-6-6 6 6-6 6" /></svg
+            >For you
+          </h2>
+          <div id="results"></div>
+          <details id="trace" hidden>
+            <summary>Retrieval details</summary>
+            <div></div>
+          </details>
+          <details id="decision">
+            <summary>How was NIA built?</summary>
+            <div aria-live="polite"></div>
+            <a href="https://entire.com/gh/nkunayev/nia-hackathon/commit/0774060171db350babfd9d8ab0c305a501e9d23c" target="_blank" rel="noopener noreferrer">Entire · 01M9XWARV583YJ8DFZSV5JT3RE</a>
+          </details>
+          <h2 class="saved">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <path d="m7 12 3 3 7-7" /></svg
+            >My commitments
+          </h2>
+          <div id="promises"></div>
+          <div id="tasks" tabindex="-1"></div>
+        </section>
+        <section class="network">
+          <div class="section-head">
+            <h2>My network</h2>
+            <button id="correct">Update relationship</button>
+          </div>
+          <div id="map"></div>
+          <div id="blocks"></div>
+        </section>
+      </div>
+    </main>
+    <template id="explore">
+      <div class="prompts">
+        <svg
+          class="paths"
+          viewBox="0 0 600 320"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M300 160C235 160 246 66 138 66" stroke="#9880da" />
+          <path d="M300 160C380 160 361 90 468 90" stroke="#38a28c" />
+          <path d="M300 160C300 230 235 208 235 262" stroke="#d78a44" />
+        </svg>
+        <div class="hub"><img src="/orbit.svg" alt="" width="40" />You</div>
+        <button>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H5v17h14V4h-4M8 13l3 3 5-6" />
+            <rect x="9" y="2" width="6" height="4" rx="1" /></svg
+          >What have I promised?
+        </button>
+        <button>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11v10h16V11M12 7v14M12 7C2 7 5-3 12 7c7-10 10 0 0 0Z" />
+            <rect x="2" y="7" width="20" height="4" rx="1" /></svg
+          >What can I offer?
+        </button>
+        <button>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="4" />
+            <path
+              d="M2 21v-2a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"
+            /></svg
+          >Who needs my help?
+        </button>
+      </div>
+    </template>
+    <template id="conference">
+      <div class="directory">
+        <div class="directory-tools">
+          <input type="search" id="lookup" placeholder="Search names, skills, companies…" aria-label="Search people"/>
+          <select id="sector" aria-label="Industry"><option value="">All industries</option></select>
+        </div>
+        <div class="directory-tools">
+          <select id="role" aria-label="Contact role"><option value="">All roles</option></select>
+          <select id="scope" aria-label="Commitments">
+            <option value="">Everyone</option><option value="promise">Promises</option>
+            <option value="due">Deadlines</option><option value="paused">Paused</option>
+          </select>
+          <button id="view">List view</button>
+        </div>
+        <div id="plot"></div>
+        <div class="directory-foot">
+          <span id="total" role="status"></span>
+          <button id="reset">Reset filters</button>
+        </div>
+      </div>
+    </template>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form id="preferences">
+        <h2 id="settings-title">My profile</h2>
+        <label>About me<textarea id="background" required maxlength="600" rows="4" placeholder="Where are you based? What are you working on?"></textarea></label>
+        <label>What do I want to achieve?<textarea id="objective" required maxlength="300" rows="3" placeholder="Find my first pilot customer"></textarea></label>
+        <p class="muted">The profile stays in this workspace. Claude or Gemini uses it to rank opportunities. Use fictional details only.</p>
+        <p id="profile-error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="close-settings">Cancel</button>
+          <button class="blue">Save &amp; find opportunities</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="profile" aria-labelledby="person-name"></dialog>
+    <dialog id="editor" aria-labelledby="heading">
+      <form id="note">
+        <h2 id="heading">Add conversation</h2>
+        <p id="hint"></p>
+        <label id="label"
+          >Title (optional)<input id="title" maxlength="80"
+        /></label>
+        <div id="restriction" hidden>
+          <label
+            >Person’s name<input
+              id="target"
+              maxlength="70"
+              placeholder="Full name"
+          /></label>
+          <label
+            >Permission<select id="policy">
+              <option value="correction">Pause follow-ups</option>
+              <option value="restore">Allow follow-ups again</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Notes<textarea
+            id="body"
+            required
+            maxlength="4000"
+            rows="6"
+          ></textarea>
+        </label>
+        <p class="muted">
+          Use fictional details only. Claude or Gemini processes your notes and questions.
+        </p>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button id="save" class="blue">Save &amp; discover opportunities</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
