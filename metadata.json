@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9Y5YHJC4NXBMH35TC6850F1",
   "strategy": "manual-commit",
   "branch": "codex/nia-hackathon",
-  "checkpoints_count": 3,
+  "checkpoints_count": 7,
   "files_touched": [
     "nia/static/app.js",
     "nia/static/dm-sans-LICENSE.txt",
@@ -25,6 +25,13 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
