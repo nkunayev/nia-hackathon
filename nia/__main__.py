@@ -33,12 +33,24 @@ async def main(cmd, *args):
             space=SPACE,
             dataset=DATASET,
             configured=True,
+            model=os.environ["LLM_MODEL"],
+            recommendation_fallback="gemini" if os.getenv("NIA_FALLBACK_KEY") else None,
             storage=True,
             methods=[m for m in ("remember", "recall") if hasattr(agent.memory.sdk, m)],
         )
+    if cmd == "decision":
+        result = await agent.decision(index=True)
+        if not result:
+            raise RuntimeError("Checkpoint indexing pending")
+        return result
     if cmd == "network":
         from .network import load_network
 
+        if not agent.store.profile():
+            agent.store.set_profile(
+                "I'm Casey, a builder new to San Francisco. I built QuoteKit for supplier comparisons and BadgeBee for event check-in.",
+                "Find my first pilot for QuoteKit or BadgeBee. Prioritize potential customers and local collaborators.",
+            )
         return await load_network(agent, lambda line: print(line, file=out, flush=True))
     if cmd == "load":
         return [
@@ -67,13 +79,14 @@ async def run():
         "serve": 1,
         "load": 1,
         "network": 1,
+        "decision": 1,
         "ask": 2,
         "add": 2,
         "correct": 2,
     }
     if not args or len(args) != counts.get(args[0]):
         print(
-            'Usage: python -m nia {doctor|load|network|serve|ask "question"|add note.txt|correct correction.txt}',
+            'Usage: python -m nia {doctor|load|network|decision|serve|ask "question"|add note.txt|correct correction.txt}',
             file=out,
         )
         sys.exit(2)
@@ -99,6 +112,8 @@ if __name__ == "__main__":
                 "Check LLM_",
                 "Check EMBEDDING_",
                 "Missing LLM_",
+                "Missing ANTHROPIC_",
+                "Check NIA_PROVIDER",
                 "Specify a correction",
                 "Expected ",
             )

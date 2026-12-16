@@ -4,8 +4,8 @@ import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from .store import passage, digest
-from .memory import DATASET
-from .models import propose, sentences
+from .memory import DATASET, ROOT
+from .models import propose, sentences, used_model
 from . import network
 
 
@@ -20,6 +20,24 @@ class Agent:
         self.memory = memory
         self.handles = {}
         self.phase = "idle"
+
+    async def decision(self, index=False):
+        source = (ROOT / "data/nia/decision.md").read_text().strip()
+        checkpoint, question, _ = source.split("\n", 2)
+        dataset = DATASET + "_build"
+        if index:
+            await self.memory.write(source, dataset=dataset)
+        for chunk in await self.memory.search(question, dataset=dataset):
+            start = chunk.find(source)
+            if start >= 0:
+                answer = chunk[start : start + len(source)].split("\n", 2)[2]
+                return dict(
+                    checkpoint=checkpoint,
+                    question=question,
+                    answer=answer,
+                    dataset=dataset,
+                )
+        return None
 
     async def chunks(self, query):
         hits = {}
@@ -75,10 +93,14 @@ class Agent:
             raise ValueError("Expected a question of 1–600 characters")
         self.phase = "finding"
         start = time.monotonic()
+        used_model.set(None)
+        profile = self.store.profile()
         query = (
             question
             + " Needs, capabilities, buyer requests, promises and sharing restrictions."
         )
+        if profile:
+            query += " " + profile["goal"] + " " + profile["background"]
         graph = await self.memory.search(query, graph=True)
         hits = await self.chunks(query)
         if observation:
@@ -94,10 +116,16 @@ class Agent:
         contacts = network.people(hits, self.store)
         conference = bool(contacts)
         considered = len(hits)
+        personal = conference and profile and network.personal_query(question)
         if conference:
-            facts, candidates, considered = await network.plan(
-                question, graph, hits, self, contacts, focus
-            )
+            if personal:
+                facts, candidates, considered = await network.personal_plan(
+                    question, graph, hits, self.store, contacts, profile, focus
+                )
+            else:
+                facts, candidates, considered = await network.plan(
+                    question, graph, hits, self, contacts, focus
+                )
             for card in candidates:
                 if card["id"] not in completed:
                     card["handle"] = uuid.uuid4().hex
@@ -116,13 +144,17 @@ class Agent:
                 ):
                     card["handle"] = uuid.uuid4().hex
                     cards[card["id"]] = card
-        ordered = sorted(
-            cards.values(),
-            key=lambda c: (
-                c["due_at"] or "z",
-                not c["commitment"],
-                c["kind"] != "project_fit",
-            ),
+        ordered = (
+            list(cards.values())
+            if personal
+            else sorted(
+                cards.values(),
+                key=lambda c: (
+                    c["due_at"] or "z",
+                    not c["commitment"],
+                    c["kind"] != "project_fit",
+                ),
+            )
         )
         budget = re.search(r"\b(\d{1,3})\s*(?:min(?:ute)?s?)\b", question, re.I)
         if conference:
@@ -136,11 +168,13 @@ class Agent:
         self.phase = "ready"
         return dict(
             facts=facts,
+            personal=bool(personal),
             opportunities=ordered,
             directory=list(contacts.values()),
             minutes_per_action=10 if conference else None,
             retrieval=dict(
                 request_id=uuid.uuid4().hex,
+                model=used_model.get(),
                 dataset=DATASET,
                 types=["GRAPH_COMPLETION", "CHUNKS"],
                 graph_entries=len(graph),

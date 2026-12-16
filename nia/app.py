@@ -2,6 +2,7 @@ import asyncio
 from typing import Literal
 from uuid import UUID
 
+import anthropic
 import httpx
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse
@@ -21,6 +22,11 @@ class Note(Input):
     title: str = Field(default="", max_length=80)
     kind: Literal["note", "correction", "restore"]
     target: str = Field(default="", max_length=70)
+
+
+class Profile(Input):
+    background: str = Field(min_length=1, max_length=600)
+    goal: str = Field(min_length=1, max_length=300)
 
 
 class Question(Input):
@@ -76,14 +82,22 @@ def create_app(agent, port=8000):
             pending=pending,
             phase=agent.phase,
             restrictions=store.blocks(),
+            profile=store.profile(),
         )
+
+    @app.put("/api/profile")
+    async def profile(update: Profile):
+        async with lock:
+            store.set_profile(update.background, update.goal)
+            agent.handles.clear()
+            return store.profile()
 
     async def run(fn, *args):
         async with lock:
             try:
                 async with asyncio.timeout(175):
                     return await fn(*args)
-            except (TimeoutError, httpx.TimeoutException):
+            except (TimeoutError, httpx.TimeoutException, anthropic.APITimeoutError):
                 code, message = 504, "Memory timed out. Please retry."
             except Exception as exc:
                 code, message = (
@@ -91,11 +105,11 @@ def create_app(agent, port=8000):
                     "Could not verify memory. Check the connection and retry.",
                 )
                 if (
-                    isinstance(exc, httpx.HTTPStatusError)
+                    isinstance(exc, (httpx.HTTPStatusError, anthropic.APIStatusError))
                     and exc.response.status_code == 429
                 ):
                     code = 429
-                    message = f"Gemini reached its request limit. Retry in {retry_seconds(exc.response)} seconds."
+                    message = f"The AI provider reached its request limit. Retry in {retry_seconds(exc.response)} seconds."
                 if isinstance(exc, ValueError) and str(exc) in (
                     "Specify a correction target",
                     "Invalid target",
@@ -104,6 +118,15 @@ def create_app(agent, port=8000):
             agent.handles.clear()
             agent.phase = "error"
             raise HTTPException(code, message)
+
+    @app.get("/api/decision")
+    async def decision():
+        async with lock:
+            try:
+                async with asyncio.timeout(15):
+                    return await agent.decision()
+            except Exception:
+                raise HTTPException(503, "Could not read development memory.")
 
     @app.get("/api/people")
     async def directory():
@@ -137,7 +160,7 @@ def create_app(agent, port=8000):
                 return agent.create(a.handle)
             except LookupError:
                 raise HTTPException(
-                    409, "This suggestion expired. Find connections again."
+                    409, "This suggestion expired. Discover opportunities again."
                 )
 
     @app.patch("/api/tasks/{key}")

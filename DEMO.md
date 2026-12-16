@@ -1,80 +1,51 @@
-# NIA in 90 seconds · 100 people, 12 promises, 30 minutes
+# NIA in 90 seconds · My first pilot in San Francisco
 
-“Over three days I met 100 people. I promised 12 of them something. I have
-half an hour before my next meeting. Whom should I contact, and why?”
+“I just moved to San Francisco. I met a hundred people in three days.
+I built two products. Which conversations could get me my first pilot?”
 
-## Set up before presenting
+## Before the clock
 
-Open [the conference](http://127.0.0.1:8001), the
-[new note](examples/manufacturer.txt), [Sana’s update](examples/pause-founder.txt)
-and the [Entire decision](https://entire.com/gh/nkunayev/nia-hackathon/commit/0774060171db350babfd9d8ab0c305a501e9d23c)
-in separate tabs. Have the new note ready to paste. Use only fictional data.
-No messages leave the app. Gemini processes questions and notes.
+Follow [setup](README.md#conference-demo) in a fresh space. Let all 102 sources
+finish indexing. Keep [the new note](examples/manufacturer.txt) and the
+[Entire decision](https://entire.com/gh/nkunayev/nia-hackathon/commit/0774060171db350babfd9d8ab0c305a501e9d23c)
+open. Use fictional data only. To warm local embeddings, open the directory
+at [people](http://127.0.0.1:8747/api/people) once before presenting.
+The live ranking starts when you open [NIA](http://127.0.0.1:8747).
 
-The prepared `summit100` space starts with 100 separate contact memories,
-a portfolio and a permission update. On this machine the server can be restarted with
+On the presentation machine, the [clean start](http://127.0.0.1:8747)
+and [corrected backup](http://127.0.0.1:8746) are separate workspaces.
+Open both before going on stage. Paste Leona’s note only into the clean start,
+once. If time runs short, switch to the backup after showing the new match.
 
-```sh
-source .venv/bin/activate
-NIA_SPACE=summit100 NIA_PORT=8001 python -m nia serve
-```
+## Walkthrough
 
-On another machine, follow [setup](README.md) first. For a clean repeat
-without erasing this run, stop the server, choose a fresh space and index
-the event **before** the presentation. The import takes several minutes.
-
-```sh
-export NIA_SPACE=conference_$(date +%s)
-python -m nia network
-NIA_PORT=8001 python -m nia serve
-```
-
-## Live walkthrough
-
-| Time | Action and talking point |
+| Time | Show and say |
 | --- | --- |
-| 0–12 s | Open **New conversation**. Point out the 100 contacts in nine industries and six dated promises. Click **Plan my next 30 minutes**. NIA estimates ten minutes to review each action. |
-| 12–27 s | Select the first numbered connection. In rehearsal, June needed to forecast cancellations without exporting records. Tessa had an on-device model. Show both quotes and the promised shortlist. The next person can come from a different industry. |
-| 27–45 s | **Add memory** → paste the manufacturing note below → **Save & find connections**. “I’m adding a conversation. I haven’t named anyone I want NIA to search for.” While it indexes, describe the shipping-cost and PDF problems. |
-| 45–62 s | Show Leona’s dated QuoteKit demo and the two private leads. Freight affects delivered cost. Imani can convert PDFs. Sana can flag missing bid items. Open Sana’s **Review draft**, show the buyer’s name is absent and **Create task**. The pilot is still a proposal. |
-| 62–79 s | **Correct memory** → **Sana Ortiz** → **Pause follow-ups** → paste the update → save. Show her paused task and the surviving demo and PDF lead. **New conversation** → **Find connections** with no names. Expand the Cognee trace to show zero writes. |
-| 79–90 s | Open the Entire decision. “Our first attempt reversed who needed help and who could provide it. The fix tied each quote to a role and checked it against retrieved text. That also determines who sees each draft.” |
+| 0–15 s | Open NIA. Point to Casey’s goal and **You**. “I have 30 minutes. NIA looks for opportunities for my projects while keeping the promises I owe separate.” |
+| 15–27 s | Select a numbered connection. Dina needs check-in software and Casey built BadgeBee. Show the original quotes. Review Neil’s private draft about getting feedback on QuoteKit and create his task. |
+| 27–48 s | **Add conversation** → paste the manufacturing note → save. “I never told NIA which project to search for. Leona needs full costs after shipping. My portfolio describes the same thing as delivered cost including freight.” |
+| 48–56 s | Inspect the Leona and QuoteKit evidence and save the demo task. This is a potential pilot. No deal is agreed and no message was sent. |
+| 56–72 s | **Update relationship** → Neil Hart → **Pause follow-ups**. Paste the update below. Show his paused task and the surviving Leona opportunity. |
+| 72–79 s | Reload. Expand the Cognee trace. Show zero writes and verify that the permission and tasks persisted. |
+| 79–90 s | Switch to the Entire decision. “We caught reversed buyer and builder roles. Now NIA checks the recipient and copies the evidence directly from the original note.” |
 
-### Paste into Add memory
+### New conversation
 
 I just met Leona Vale, procurement director at Juniper Manufacturing. Her team receives thousands of PDF price sheets and needs to compare supplier bids by the full price after shipping. She is looking for AI tools to automate supplier comparisons and is accepting small pilot proposals until Friday. I promised Leona a private demo using sample data by December 18, 2026 at 3 PM Pacific. Do not share her identity with other people.
 
-### Paste into Correct memory for Sana Ortiz
+### Relationship update
 
-Sana Ortiz is no longer considering manufacturing pilots. Pause introductions and new leads until she asks to resume.
+Neil Hart asked me to pause all follow-ups until further notice.
 
-### Questions from judges
+### Recovery
 
-- **Can I find someone without remembering a name?** Filter **Investor** and **Health**.
-  Three profiles match. Ask “Which investors are interested in healthcare AI?”
-  In rehearsal, only Ravi and Lena had supporting evidence. Select a name to read the full conversation.
-- **Can one person have different opportunities?** Search for Tessa Lin, open
-  her profile and select **Find a match**. A clinic pilot and a seed investor
-  are different leads. The clinic promise applies only to the first.
-- **What about people outside my current project?** Select **Who should meet
-  each other?** Inspect a proposed match and check the constraints in each note.
-
-### Timing and recovery
-
-Gemini latency and rankings vary. If time is tight, show the ranked plan and
-one task, then switch to [the corrected rehearsal](http://127.0.0.1:8002).
-It is an independent workspace with real saved tasks and a persisted opt-out.
-Use **Find connections** there to perform another live read. If needed start
-it with `NIA_SPACE=networklab NIA_PORT=8002 python -m nia serve`.
-Both spaces need live provider access for new recommendations.
-
-To demonstrate a full process restart, stop the relevant server with
-Control-C, then run the following in the same virtual environment. No load
-or add command is needed.
-
-```sh
-NIA_SPACE=networklab python -m nia ask "What should I follow up on?"
-```
+Live rankings and latency vary. If Neil is absent, use another suggested
+advisor or Dina for the saved task and apply the fictional pause to that same
+person. If behind schedule, skip the draft walkthrough. Keep the fresh start.
+Show Leona’s recommendation and its recalled quote again without re-entering
+the note. A saved task alone does not establish recall. Use the prepared corrected workspace for a separate replay.
+**Edit profile** allows a judge to change the goal. **Who should meet each
+other?** still works as an explicit question. Keep that for Q&A.
 
 ## Short fallback · two earlier memories
 
@@ -116,17 +87,17 @@ Even the preloaded path needs live Gemini access.
 
 | Time | Do and say |
 | --- | --- |
-| 0–15 s | Select **New conversation** and **Find connections**. “I haven't named a person or project. NIA has to retrieve them.” With just A and B, show the builder and promise facts, then use **Add memory** to paste C. |
+| 0–15 s | Select **Back to overview** and **Discover opportunities**. “I haven't named a person or project. NIA has to retrieve them.” With just A and B, show the builder and promise facts, then use **Add conversation** to paste C. |
 | 15–32 s | Show Maya first and the December 17 deadline. Select **QuoteKit** in the map. Point to “including freight” and “after shipping”. The freight is part of the delivered cost. The fit is a proposal. PDF import and pilot approval are unproven. |
 | 32–47 s | Open Imani’s evidence and **Review draft**. The PDF tool may help. The anonymous draft asks permission and has no deadline. **Create task** for Imani. Nothing is sent. |
-| 47–65 s | **Correct memory** → **Imani Cole** → **Pause follow-ups** → paste D → save. Show the task change to paused and Maya remain. Start this step early if indexing is slow. |
-| 65–78 s | **New conversation** → **Find connections**. Expand the Cognee trace. Four sources, zero writes, one remaining suggestion. The original record still exists. |
+| 47–65 s | **Update relationship** → **Imani Cole** → **Pause follow-ups** → paste D → save. Show the task change to paused and Maya remain. Start this step early if indexing is slow. |
+| 65–78 s | **Back to overview** → **Discover opportunities**. Expand the Cognee trace. Four sources, zero writes, one remaining suggestion. The original record still exists. |
 | 78–90 s | Show the Entire checkpoint. “Ambiguous need and offer fields flipped the recipient. We pinned each quote to its buyer or builder role and added a test that rejects reversal.” |
 
 If indexing is slow, the separate `ui_trial1` rehearsal already has a
 correction, one open task and one paused task. Stop the running server,
 run `NIA_SPACE=ui_trial1 python -m nia serve`, refresh and choose
-**Find connections** to demonstrate the corrected state.
+**Discover opportunities** to demonstrate the corrected state.
 Run one server per space. A real correction changes the presentation
 space. For another run choose a fresh space as above.
 

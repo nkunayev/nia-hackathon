@@ -1,4 +1,7 @@
 import asyncio
+from contextvars import ContextVar
+import anthropic
+from .memory import CLAUDE, GEMINI
 import json
 import math
 import os
@@ -89,8 +92,43 @@ def retry_seconds(response):
     return max(1, math.ceil(float(str(delay).removesuffix("s"))))
 
 
+used_model = ContextVar("used_model", default=None)
+
+
 async def generate(prompt, data, schema):
-    model = os.environ["LLM_MODEL"].removeprefix("gemini/")
+    if os.getenv("LLM_PROVIDER") == "anthropic":
+        try:
+            async with anthropic.AsyncAnthropic(timeout=35, max_retries=0) as client:
+                response = await client.messages.parse(
+                    model=CLAUDE,
+                    max_tokens=4096,
+                    system=prompt,
+                    messages=[
+                        {
+                            "role": "user",
+                            "content": json.dumps(data, separators=(",", ":")),
+                        }
+                    ],
+                    output_format=schema,
+                    output_config={"effort": "low"},
+                )
+            if response.stop_reason != "end_turn" or response.parsed_output is None:
+                raise RuntimeError("Incomplete Claude response")
+            used_model.set(CLAUDE)
+            return response.parsed_output
+        except anthropic.APIError as exc:
+            if not os.getenv("NIA_FALLBACK_KEY"):
+                raise
+            if (
+                isinstance(exc, anthropic.APIStatusError)
+                and exc.status_code < 500
+                and exc.status_code not in (408, 429)
+            ):
+                raise
+        key = os.environ["NIA_FALLBACK_KEY"]
+    else:
+        key = os.environ["LLM_API_KEY"]
+    used_model.set(GEMINI)
     payload = dict(
         systemInstruction={"parts": [{"text": prompt}]},
         contents=[{"parts": [{"text": json.dumps(data)}]}],
@@ -103,8 +141,8 @@ async def generate(prompt, data, schema):
     async with httpx.AsyncClient(timeout=35, trust_env=False) as client:
         for attempt in range(2):
             response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": os.environ["LLM_API_KEY"]},
+                f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI}:generateContent",
+                headers={"x-goog-api-key": key},
                 json=payload,
             )
             if not attempt and response.status_code in (429, 500, 502, 503, 504):

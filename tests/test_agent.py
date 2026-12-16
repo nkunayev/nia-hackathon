@@ -247,3 +247,44 @@ def test_http_boundaries(client):
     )
     assert client.get("/.env").status_code == 404
     assert client.get("/api/status", headers={"host": "example.org"}).status_code == 400
+
+
+def test_profile_update_invalidates_old_actions(agent, client, tmp_path):
+    handle = ask(client).json()["opportunities"][0]["handle"]
+    assert (
+        client.put("/api/profile", json={"background": "SF", "goal": " "}).status_code
+        == 422
+    )
+    profile = {"background": "New to SF", "goal": "Find a pilot"}
+    assert client.put("/api/profile", json=profile).json() == profile
+    assert (
+        client.get("/api/status").json()["profile"]
+        == Store(tmp_path).profile()
+        == profile
+    )
+    assert client.post("/api/tasks", json={"handle": handle}).status_code == 409
+
+
+def test_build_memory_is_separate_and_verified(agent, client, monkeypatch):
+    from nia.memory import DATASET
+
+    docs = []
+
+    async def save(source, *, dataset):
+        assert dataset == DATASET + "_build"
+        docs.append(source)
+
+    async def recall(question, *, dataset):
+        assert dataset == DATASET + "_build"
+        assert "buyer and builder" in question
+        return docs
+
+    monkeypatch.setattr(agent.memory, "write", save)
+    monkeypatch.setattr(agent.memory, "search", recall)
+    assert client.get("/api/decision").json() is None
+    asyncio.run(agent.decision(index=True))
+    result = client.get("/api/decision").json()
+    assert result["checkpoint"] == "01M9XWARV583YJ8DFZSV5JT3RE"
+    assert "validator rejected" in result["answer"]
+    docs[0] = result["checkpoint"]
+    assert client.get("/api/decision").json() is None

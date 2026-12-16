@@ -23,24 +23,8 @@
   padding: 5px;
 }
 .conference .layout {
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: 32px;
-}
-.conference .layout > aside {
-  grid-area: 1 / 1;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-}
-.conference .layout > aside h2 {
-  font-size: 24px;
-  margin-bottom: 16px;
-}
-.conference .layout > section:first-child:not(.network) {
-  grid-area: 1 / 2;
-}
-.conference .layout > section:first-child:not(.network) h2 {
-  font-size: 24px;
 }
 .conference #map:has(.directory) {
   padding: 0;
@@ -229,11 +213,28 @@
   padding: 18px 20px;
   margin-bottom: 12px;
 }
-.brief p {
-  font-size: 15px;
-  line-height: 1.5;
-  margin: 8px 0 15px;
-  color: #3f5376;
+.counts {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  font-size: 14px;
+  color: #425575;
+  margin-bottom: 16px;
+}
+.counts strong {
+  display: block;
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.2;
+}
+.deadline {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.deadline span {
+  width: 100%;
+  color: #425575;
+  font-weight: 450;
 }
 .brief button {
   width: 100%;
@@ -299,9 +300,6 @@
   font-size: 13px;
   padding: 8px 10px;
 }
-.conference .layout > aside #correct {
-  margin-top: 8px;
-}
 @media (max-width: 990px) {
   .conference .layout {
     display: flex;
@@ -310,9 +308,6 @@
   }
   .conference .layout > * {
     width: 100%;
-  }
-  .conference .layout > aside {
-    order: -1;
   }
 }
 @media (max-width: 620px) {
@@ -348,9 +343,6 @@
   }
   .conference .layout .actions button {
     margin: 0;
-  }
-  .conference .layout > aside #correct {
-    margin-bottom: 8px;
   }
 }
 .conference #results .commitment {
@@ -434,43 +426,123 @@
 .conference #plot text:focus-visible {
   outline: 2px solid var(--blue);
 }
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+.overview h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 38px);
+}
+.overview #ask {
+  margin: 0;
+  flex: 1;
+  max-width: 560px;
+  padding: 5px 5px 5px 16px;
+  box-shadow: none;
+  border-radius: 13px;
+}
+.overview #ask button {
+  color: var(--blue);
+  background: #edf2ff;
+  border-color: transparent;
+  font-size: 14px;
+  padding: 9px 12px;
+  border-radius: 9px;
+}
+#impact {
+  padding: 18px 22px;
+  margin-bottom: 22px;
+  background: #edf8f4;
+  border-left: 4px solid #157660;
+  border-radius: 12px;
+  color: #145846;
+  scroll-margin-top: 12px;
+}
+#impact h2 {
+  font-size: 21px;
+}
+#impact p {
+  margin-top: 6px;
+}
+#impact button {
+  margin: 12px 8px 0 0;
+  border-color: #b2d9ce;
+}
 @media (max-width: 990px) {
-  .conference .layout:has(.brief) {
-    position: relative;
-    padding-top: 112px;
+  .overview {
+    flex-direction: column;
+    gap: 12px;
+    margin: 14px 0;
   }
-  .conference .brief {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 0;
-    padding: 12px;
-  }
-  .conference .brief p {
-    display: none;
-  }
-  .conference .brief h3 {
-    font-size: 18px;
-  }
-  .conference .brief button {
-    width: auto;
-    flex-shrink: 0;
-    font-size: 14px;
+  .overview #ask {
+    width: 100%;
   }
 }
-@media (max-width: 620px) {
-  .conference .brief {
-    display: grid;
-    justify-content: stretch;
-    gap: 7px;
-    text-align: center;
+@media (max-width: 690px) {
+  .overview #ask {
+    flex-wrap: nowrap;
   }
-  .conference .brief button {
-    padding: 7px;
+  .overview #ask button {
+    max-width: 130px;
+    padding: 5px;
+  }
+  .overview #ask svg {
+    display: none;
+  }
+}
+#goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 18px 20px;
+  background: #eff4ff;
+  border-radius: 14px;
+  border: 1px solid #dae4ff;
+}
+#goal div {
+  flex: 1;
+}
+#goal small {
+  margin: 0 0 4px;
+  color: #2647bd;
+  font-weight: 700;
+}
+#goal button:not(.blue) {
+  color: #2141bb;
+  background: transparent;
+  border: 0;
+}
+#goal button:not(.blue):hover {
+  background: white;
+}
+#settings textarea {
+  font-size: 16px;
+}
+#promises:not(:empty) {
+  margin-bottom: 12px;
+}
+#profile-error {
+  color: #983719;
+}
+@media (max-width: 810px) {
+  #goal {
+    flex-wrap: wrap;
+    padding: 14px;
+    gap: 8px;
+  }
+  #goal div {
+    flex-basis: 100%;
+  }
+  #goal button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #plan {
+    flex: 1;
   }
 }

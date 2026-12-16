@@ -194,3 +194,75 @@ def test_retry_rate_limit(monkeypatch):
         models.retry_seconds(httpx.Response(429, headers={"Retry-After": "25"})) == 25
     )
     assert models.retry_seconds(httpx.Response(429, text="invalid")) == 5
+
+
+def test_personal_goal_and_private_evidence(conference, monkeypatch):
+    conference.store.set_profile("New to SF", "Find customers for my software")
+
+    async def choose(prompt, data, schema):
+        assert data["profile"]["goal"] == "Find customers for my software"
+        assert not any(r["name"] == "Mae Chen" for r in data["records"])
+        lines = {s: i for r in data["records"] for i, s in r["lines"].items()}
+
+        def ref(text):
+            return next(i for s, i in lines.items() if text in s)
+
+        def choice(name, contact, project, benefit, trigger=0):
+            return network.Opportunity(
+                name=name,
+                contact=ref(contact),
+                portfolio=ref(project),
+                project=project,
+                benefit=benefit,
+                trigger=trigger,
+            )
+
+        choices = [
+            choice("Dina Young", "Dina needs", "BadgeBee", "customer"),
+            choice("Wrong Person", "Dina needs", "BadgeBee", "customer"),
+            choice("June Park", "June manages", "BadgeBee", "customer", 99999),
+        ]
+        if "Neil Hart" in [r["name"] for r in data["records"]]:
+            choices.insert(
+                0,
+                choice(
+                    "Neil Hart", "Neil advises", "QuoteKit", "advice", ref("Leona Vale")
+                ),
+            )
+        return schema(choices=choices)
+
+    monkeypatch.setattr(network, "generate", choose)
+    result = asyncio.run(
+        conference.add(False, "Buyer", "Leona Vale needs procurement tools.")
+    )
+    neil, dina = result["opportunities"]
+    assert result["personal"] and neil["target"] == "Neil Hart" and not neil["due_at"]
+    assert neil["evidence"][2]["source_id"] == result["receipt"]["id"]
+    assert "Leona" not in neil["draft"]
+    assert dina["target"] == "Dina Young" and dina["due_at"]
+    conference.create(neil["handle"])
+    remaining = asyncio.run(
+        conference.add(True, "Pause", "Neil Hart is unavailable.", "Neil Hart")
+    )
+    assert conference.store.tasks()[0]["state"] == "paused"
+    assert [o["target"] for o in remaining["opportunities"]] == ["Dina Young"]
+    assert not network.personal_query("Who should meet each other?")
+
+
+def test_graph_prioritizes_verified_contacts(conference, monkeypatch):
+    conference.store.set_profile("Builder", "Find customers")
+    search = conference.memory.search
+    dina = next(doc for doc in conference.memory.docs if "Dina Young" in doc)
+
+    async def recall(query, graph=False):
+        return [dina, "unverified"] if graph else await search(query)
+
+    async def choose(prompt, data, schema):
+        contacts = [r for r in data["records"] if r["name"]]
+        assert contacts[0]["name"] == "Dina Young"
+        assert sum(r["graph_recalled"] for r in contacts) == 1
+        return schema(choices=[])
+
+    monkeypatch.setattr(conference.memory, "search", recall)
+    monkeypatch.setattr(network, "generate", choose)
+    assert asyncio.run(conference.discover("What should I follow up on?"))["personal"]

@@ -3,6 +3,7 @@ const summit = (() => {
   let people = [],
     cards = [],
     facts = [],
+    personal = false,
     list = false;
   const colors = [
     "#6c4fc5",
@@ -51,7 +52,7 @@ const summit = (() => {
       );
     const actions = el("div", "", "actions");
     actions.append(
-      button("Correct memory", () => {
+      button("Update relationship", () => {
         dialog.close();
         openNote(true);
         $("target").value = p.name;
@@ -61,10 +62,10 @@ const summit = (() => {
     if (!p.paused)
       actions.append(
         button(
-          "Find a match",
+          myProfile ? "Explore opportunity" : "Find a match",
           () => {
             dialog.close();
-            ask(
+            ask(myProfile ? "How could " + p.name + " help advance my goal?" :
               "Who should I connect " +
                 p.name +
                 " with? Consider only connections involving " +
@@ -173,7 +174,7 @@ const summit = (() => {
       ...facts.map((f) => f.source_id),
     ]);
     const legend = cards.length
-      ? "Select a numbered connection for evidence or a person for their notes."
+      ? "Select “Why this?” for evidence or a person for their notes."
       : "Select a person or industry · Ring = promise · Slash = paused";
     const hint = el("p", legend, "map-hint");
     graph.onpointerleave = () => {
@@ -285,13 +286,21 @@ const summit = (() => {
         if (active.size && !selectedPoint) point.setAttribute("opacity", ".4");
       }
     }
-    const outside = new Set();
+    const external = cards.filter((c) => !coords.has(c.evidence[0].source_id));
+    if (personal && external.length) {
+      vector("rect", {
+        x: 302, y: 6, width: 66, height: 30, rx: 15,
+        fill: "#edf3ff", stroke: "#2853dd",
+      }, groups);
+      vector("text", {
+        x: 335, y: 26, "text-anchor": "middle", fill: "#2141bb",
+      }, groups).textContent = external.length === 1
+        ? external[0].target.split(" ").map((w) => w[0]).slice(0, 2).join("")
+        : "Notes";
+    }
     for (const c of cards) {
-      const [a, b] = c.evidence.map((e, i) => {
-        if (coords.has(e.source_id)) return coords.get(e.source_id);
-        outside.add(c.participants[i] || "Portfolio");
-        return hub;
-      });
+      const a = coords.get(c.evidence[0].source_id) || (personal ? [335, 21] : hub);
+      const b = personal ? hub : coords.get(c.evidence[1].source_id) || hub;
       if (a === b) continue;
       const bend = [
         (a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.5,
@@ -309,6 +318,7 @@ const summit = (() => {
             controlPoint.join(" ") +
             " " +
             b.join(" "),
+          class: "match-line",
           stroke: "#2853dd",
           "stroke-width": 3,
           "stroke-linecap": "round",
@@ -316,8 +326,6 @@ const summit = (() => {
         edges,
       );
     }
-    const external = [...outside].filter((v) => v !== "Portfolio");
-    const focus = external.length === 1 ? external[0] : "";
     vector(
       "circle",
       {
@@ -340,18 +348,12 @@ const summit = (() => {
         class: "hub-count",
       },
       graph,
-    ).textContent = focus
-      ? focus
-          .split(" ")
-          .slice(0, 2)
-          .map((w) => w[0])
-          .join("")
-      : people.length;
+    ).textContent = "You";
     vector(
       "text",
       { x: 335, y: 183, fill: "white", "text-anchor": "middle" },
       graph,
-    ).textContent = focus ? "note" : "people";
+    ).textContent = people.length + " people";
     plot.append(hint);
   }
   function reset() {
@@ -383,57 +385,68 @@ const summit = (() => {
     document.querySelector(".workspace").textContent =
       "Conference · " + new Set(rows.map((p) => p.day)).size + " days";
     $("question").placeholder =
-      "Ask about your " + people.length + " contacts…";
+      "Ask your network…";
     map();
+    if (myProfile) commitments($("promises"));
+  }
+  function commitments(results) {
+    results.replaceChildren();
+    const promises = people.filter((p) => p.commitment && !p.paused);
+    const dated = promises.filter((p) => p.due_at)
+      .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at));
+    const priorities = dated.filter((p) => !saved.some((t) =>
+      t.target === p.name && t.due_at === p.due_at && t.state !== "open",
+    )).slice(0, 3);
+    const line = el("div", "", "profile-head");
+    line.append(
+      el("strong", promises.length + " promises · " + dated.length + " deadlines"),
+      button("All promises", () => {
+        reset();
+        $("scope").value = "promise";
+        draw();
+        $("plot").scrollIntoView({ block: "nearest" });
+      }, "text-action"),
+    );
+    results.append(line);
+    if (!priorities.length) results.append(el("p", "No upcoming commitments with a date.", "muted"));
+    for (const p of priorities) {
+      const entry = button("", () => person(p), "deadline");
+      const promise = p.commitment.replace(/ by [A-Za-z]+ \d{1,2}, \d{4} at \d{1,2}(:\d\d)? [AP]M (Pacific|PT|PST|PDT)\.?$/, ".");
+      entry.append(el("strong", p.name), el("small", due(p.due_at)), el("span", promise));
+      results.append(entry);
+    }
   }
   function start(rows) {
     if (!rows.length) throw Error("Conference directory unavailable");
     cards = [];
     facts = [];
+    personal = Boolean(myProfile);
     directory(rows);
-    const results = $("results"),
-      dueSoon = people
-        .filter((p) => p.due_at && !p.paused)
-        .sort((a, b) => a.due_at.localeCompare(b.due_at));
+    if (myProfile) return;
+    const results = $("results");
     const promises = people.filter((p) => p.commitment && !p.paused);
+    const dated = promises.filter((p) => p.due_at)
+      .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at));
     const intro = el("div", "", "brief");
+    const counts = el("div", "", "counts");
+    for (const [value, label] of [
+      [people.length, "People"], [promises.length, "Promises"], [dated.length, "Deadlines"],
+    ]) {
+      const stat = el("span");
+      stat.append(el("strong", String(value)), label);
+      counts.append(stat);
+    }
     intro.append(
-      el("h3", people.length + " people. " + promises.length + " promises."),
-      el(
-        "p",
-        dueSoon.length +
-          " promises have deadlines. Find the most urgent ones and see who can help.",
-      ),
-      button(
-        "Plan my next 30 minutes →",
-        () =>
-          ask(
-            "I have 30 minutes today. Who should I follow up with first, and why?",
-          ),
+      counts,
+      button("Plan my next 30 minutes →", () =>
+        ask("I have 30 minutes today. Who should I follow up with first, and why?"),
         "blue",
       ),
     );
     results.replaceChildren(intro);
-    const line = el("div", "", "profile-head");
-    line.append(
-      el("strong", "Dated promises"),
-      button(
-        "All promises",
-        () => {
-          reset();
-          $("scope").value = "promise";
-          draw();
-          $("plot").scrollIntoView({ block: "nearest" });
-        },
-        "text-action",
-      ),
-    );
-    results.append(line);
-    for (const p of dueSoon.slice(0, 3)) {
-      const entry = button("", () => person(p), "deadline");
-      entry.append(el("span", p.name), el("small", due(p.due_at)));
-      results.append(entry);
-    }
+    const upcoming = el("div");
+    commitments(upcoming);
+    results.append(upcoming);
     const examples = el("div", "", "quick-asks");
     for (const question of [
       "Which investors are interested in healthcare AI?",
@@ -445,6 +458,7 @@ const summit = (() => {
     results.append(examples);
   }
   function results(data, shown) {
+    personal = data.personal;
     cards = shown;
     facts = data.facts;
     directory(data.directory);
@@ -467,7 +481,7 @@ const summit = (() => {
         r.contacts +
           " contacts retrieved · " +
           r.model_sources +
-          " sources compared by Gemini",
+          " sources reviewed" + (r.model ? " · " + r.model : ""),
       ),
     );
     if (!cards.length && facts.length)
@@ -484,7 +498,7 @@ const summit = (() => {
           " of " +
           cards.length +
           " · " +
-          (card.due_at
+          (personal ? (card.kind === "customer" ? "Potential customer" : card.kind.charAt(0).toUpperCase() + card.kind.slice(1)) : card.due_at
             ? "Dated promise"
             : card.commitment
               ? "Open promise"
@@ -535,19 +549,14 @@ const summit = (() => {
             ". " +
             card.participants.join(" ↔ ") +
             (card.project ? " ↔ " + card.project : ""),
-          () => {
-            const why = articles[idx].querySelector(".actions button");
-            if (why.getAttribute("aria-expanded") !== "true") why.click();
-            why.focus();
-            articles[idx].scrollIntoView({ block: "nearest" });
-          },
+          () => revealEvidence(articles[idx]),
         );
         link.dataset.task = card.id;
         links.append(link);
       }
       $("map").prepend(links);
     }
-    if (matchMedia("(max-width:990px)").matches)
+    if (!myProfile && !data.receipt && matchMedia("(max-width:990px)").matches)
       summary.scrollIntoView({ block: "start" });
   }
   function waiting(panel) {
@@ -559,5 +568,8 @@ const summit = (() => {
     map();
     $("map").inert = true;
   }
-  return { start, results, waiting };
+  function recover() {
+    if (people.length) start(people);
+  }
+  return { start, results, waiting, recover };
 })();

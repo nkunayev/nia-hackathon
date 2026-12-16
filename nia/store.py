@@ -23,6 +23,19 @@ class Store:
         self.db.execute("""CREATE TABLE IF NOT EXISTS participants(
             task TEXT, name TEXT, PRIMARY KEY(task,name))""")
 
+        self.db.execute("""CREATE TABLE IF NOT EXISTS profile(
+            id INTEGER PRIMARY KEY CHECK(id=1), background TEXT, goal TEXT)""")
+
+    def profile(self):
+        row = self.db.execute("SELECT background,goal FROM profile").fetchone()
+        return dict(row) if row else None
+
+    def set_profile(self, background, goal):
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO profile VALUES(1,?,?)", (background, goal)
+            )
+
     def register(self, kind, title, body, target=""):
         body = body.replace("\r\n", "\n").replace("\r", "\n").strip()
         if not body or len(body) > 4000 or "\0" in body:
